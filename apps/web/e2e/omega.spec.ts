@@ -14,7 +14,7 @@ test("Omega Studio reveals and switches symbolic modules",async({page})=>{
  await expect(studio).toContainText("Hidden passions");
  await studio.getByRole("button",{name:"Tarot & I Ching"}).click();
  await studio.getByRole("button",{name:"Draw cards"}).click();
- await expect(studio.locator(".omega-cards article")).toHaveCount(3);
+ await expect(studio.locator(".omega-cards article:visible")).toHaveCount(3);
  await studio.getByRole("button",{name:"Cast six lines"}).click();
  await expect(studio.locator(".omega-hex div")).toHaveCount(6);
  await studio.getByRole("button",{name:"Human Design",exact:true}).click();
@@ -31,5 +31,5 @@ test("Omega Studio reveals and switches symbolic modules",async({page})=>{
  await studio.getByLabel("Decimal integer",{exact:true}).fill("144");
  await expect(studio).toContainText("Base twelve: 100");
  await studio.getByRole("button",{name:"Engine directory"}).click();
- await expect(studio.locator(".omega-cards article")).toHaveCount(12);
+ await expect(studio.locator(".omega-cards article:visible")).toHaveCount(12);
 });
