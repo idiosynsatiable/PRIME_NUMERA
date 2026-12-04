@@ -42,3 +42,6 @@ Added reversible proleptic Julian civil date and Gregorian ordinal date conversi
 
 ## ASTRA ephemeris foundation
 Prior run 47409259356 passed 183 unit tests, 5 browser tests including offline, and zero reported npm vulnerabilities. Pin astronomy-engine 2.1.19 (MIT), registry integrity retrieved from https://registry.npmjs.org/astronomy-engine/2.1.19. Bundle locally; calculate ten bodies from resolved UTC, true geocentric ecliptic of date, tropical equal sectors, lunar phase angle and five major aspects with explicit 6-degree orb. USNO independent fixtures: https://aa.usno.navy.mil/calculated/seasons?year=2024&tz=0 and https://aa.usno.navy.mil/calculated/moon/phases?date=2024-04-08&nump=5. No houses, ascendant, nodes, Vedic or automatic Human Design yet. Explicit local chart export only. New CI pending.
+
+## ASTRA horizon extension
+Added geometric ascendant and Midheaven using true ecliptic-to-equator rotation and local sidereal time, east-positive longitude, explicit polar degeneracy handling, equal and whole-sign cusps, private export and equatorial cardinal invariant tests. Independent chart fixtures and Placidus remain outstanding. Distributed upstream MIT license notice from pinned source commit 61dc07020aaa6885d2c7f688a4d82beaf6edb9ef. New CI pending.

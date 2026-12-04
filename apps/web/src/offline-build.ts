@@ -8,7 +8,7 @@ export function offlineShell():Plugin {
   name:"numera-offline-shell",
   apply:"build",
   async generateBundle(_options,bundle){
-   const publicPaths=["favicon.svg","manifest.webmanifest","art/architect.webp","art/phoenix-v2.webp"];
+   const publicPaths=["favicon.svg","manifest.webmanifest","astronomy-license.html","art/architect.webp","art/phoenix-v2.webp"];
    const publicFile=(p:string)=>readFileSync(new URL("../public/"+p,import.meta.url));
    const icons=[192,512];
    const iconAssets=await Promise.all(icons.map(async n=>({name:"icon-"+n+".png",data:await sharp(publicFile("favicon.svg"),{density:300}).resize(n,n).png().toBuffer()})));
