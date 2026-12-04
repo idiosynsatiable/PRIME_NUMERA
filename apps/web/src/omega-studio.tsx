@@ -2,6 +2,7 @@ import { useState } from "react";
 import { westernZodiac, chineseZodiac, dateGrid, personalCycles, drawTarot, HEXAGRAMS, randomIndex, HD_TYPES, HD_AUTHORITIES, HD_PROFILES, digitalRoot, castCoins } from "./omega-engine";
 import { type ProfileInput } from "./profile-storage";
 import { analyzeInteger, classifyInteger, generateSequence, numericOverlap, type EvidenceNode } from "./omega-lab";
+import { TraditionsLab } from "./omega-traditions-ui";
 import { GenesisLab } from "./omega-genesis-ui";
 import { BirthTimeLab } from "./omega-birth-ui";
 import { AxiomLab } from "./omega-axiom-ui";
@@ -37,7 +38,7 @@ export function OmegaStudio({input,profile}:{input:ProfileInput;profile:Pythagor
   const classification=analysis&&BigInt(analysis.canonical)<=1_000_000_000n?classifyInteger(Number(analysis.canonical)):null;
   const nodes:EvidenceNode[]=[...(profile?[["life-path","Life Path",profile.lifePath.value],["expression","Expression / Destiny",profile.expression.value],["soul-urge","Soul Urge",profile.soulUrge.value],["personality","Personality",profile.personality.value],["birthday","Birthday",profile.birthday.value],["maturity","Maturity",profile.maturity.value]].map(([id,label,value])=>({id:String(id),engine:"numera",label:String(label),value:String(value),kind:"calculation" as const,method:"Existing Pythagorean profile"})):[]),{id:"sun",engine:"astra",label:"Conventional Sun sign",value:sky.sign,kind:"calendar-convention",method:"Fixed date ranges"},...(lunar?[{id:"lunar",engine:"dragon",label:"Chinese lunar year",value:lunar.element+" "+lunar.animal,kind:"calendar-convention" as const,method:"Intl Chinese calendar"}]:[]),...(hdType?[{id:"hd",engine:"genesis",label:"Human Design type",value:hdType,kind:"self-report" as const,method:"Manual entry"}]:[])];
   const overlap=numericOverlap(nodes);
-  const tabs=[["sky","Zodiac & lunar"],["numbers","Number laboratory"],["tarot","Tarot & I Ching"],["design","Human Design"],["synthesis","Pattern synthesis"],["math","Mathematics lab"],["calendar","13 × 28 & FORTUNA"],["research","Research atlas"],["axiom","AXIOM research"],["registry","Engine directory"]];
+  const tabs=[["sky","Zodiac & lunar"],["numbers","Number laboratory"],["tarot","Tarot & I Ching"],["design","Human Design"],["traditions","BaZi & Vedic"],["synthesis","Pattern synthesis"],["math","Mathematics lab"],["calendar","13 × 28 & FORTUNA"],["research","Research atlas"],["axiom","AXIOM research"],["registry","Engine directory"]];
   function exportReflection() {
     const text=JSON.stringify({schemaVersion:1,western:sky,chinese:lunar,personalCycles:cycles,grid,tarot:cards,hexagram:hex===null?null:{number:hex+1,title:HEXAGRAMS[hex]},humanDesign:{source:"user-entered",type:hdType,authority,profile:hdProfile},identity,journal,coinCast:cast,evidence:nodes,overlap,researchAtlas:{nodes:RESEARCH_NODES,edges:RESEARCH_EDGES}},null,2);
     const url=URL.createObjectURL(new Blob([text],{type:"application/json"}));
@@ -81,6 +82,7 @@ export function OmegaStudio({input,profile}:{input:ProfileInput;profile:Pythagor
       <label>Profile<select aria-label="Profile" value={hdProfile} onChange={e=>setHdProfile(e.target.value)}><option value="">Not entered</option>{HD_PROFILES.map(x=><option key={x}>{x}</option>)}</select></label><p>Self-entered, unverified chart details. Not a scientific personality assessment.</p>
     </>}
     <div hidden={tab!=="design"}><GenesisLab date={input.date}/></div>
+    <div hidden={tab!=="traditions"}><TraditionsLab date={input.date}/></div>
     {tab==="synthesis"&&<>
       <h3>Your constellation of themes</h3><div className="omega-cards"><article><h4>Numerology</h4><p>{profile?"Life Path "+profile.lifePath.value+" · Destiny "+profile.expression.value+" · Soul Urge "+profile.soulUrge.value:"Chaldean profile selected"}</p></article><article><h4>Calendrical symbolism</h4><p>{sky.sign} · {lunar?lunar.element+" "+lunar.animal:"Chinese calendar unavailable"}</p></article><article><h4>Human Design</h4><p>{[hdType,authority,hdProfile].filter(Boolean).join(" · ")||"Not entered"}</p></article></div>
       <h3>Traceable evidence</h3><div className="omega-cards">{nodes.map(n=><article key={n.id}><h4>{n.label}</h4><strong>{n.value}</strong><p>{n.kind} · {n.method}</p></article>)}</div>

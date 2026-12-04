@@ -1,0 +1,9 @@
+import {describe,it,expect} from "vitest";
+import {calculateBazi,solarTermYear,siderealPosition,vimshottari,DASHA,calculateVedic} from "../src/omega-traditions";
+describe("DRAGON and Vedic conventions",()=>{
+ it("matches civil four-pillar anchor 2000-01-01 Beijing noon",()=>{const c=calculateBazi("2000-01-01","12:00","Asia/Shanghai","2000-01-01T04:00:00.000Z");expect(c.pillars.map(p=>p.stem+" "+p.branch)).toEqual(["Ji Mao","Bing Zi","Wu Wu","Wu Wu"]);});
+ it("matches HKO 2024 Lichun within five minutes and crosses at solar longitude",()=>{const terms=solarTermYear(2024);expect(terms).toHaveLength(24);const term=terms.find(x=>x.term==="Lichun")!;expect(Math.abs(Date.parse(term.utc)-Date.parse("2024-02-04T08:27:00Z"))).toBeLessThan(300000);const before=calculateBazi("2024-02-04","15:00","Asia/Hong_Kong","2024-02-04T07:00:00.000Z"),after=calculateBazi("2024-02-04","17:00","Asia/Hong_Kong","2024-02-04T09:00:00.000Z");expect(before.solarYear).toBe(2023);expect(after.solarYear).toBe(2024);});
+ it("supports explicit Zi day rollover",()=>{const a=calculateBazi("2000-01-01","23:30","UTC","2000-01-01T23:30:00.000Z"),b=calculateBazi("2000-01-01","23:30","UTC","2000-01-01T23:30:00.000Z","zi");expect(a.pillars[2]!.stem).not.toBe(b.pillars[2]!.stem);});
+ it("covers 108 padas and Navamsa divisions",()=>{const keys=new Set<string>();for(let i=0;i<108;i++){const p=siderealPosition((i+.5)*10/3,0);keys.add(p.nakshatra+"."+p.pada);}expect(keys.size).toBe(108);expect(siderealPosition(0,0)).toMatchObject({sign:"Aries",nakshatra:"Ashwini",pada:1,navamsa:"Aries"});expect(siderealPosition(30,0).navamsa).toBe("Capricorn");});
+ it("computes a half Ketu balance and full 120-year sequence",()=>{expect(DASHA.reduce((s,x)=>s+x[1],0)).toBe(120);expect(vimshottari(360/54)[0]!.durationYears).toBeCloseTo(3.5);expect(vimshottari(0)[8]!.endAge).toBe(120);expect(calculateVedic("2000-01-01T12:00:00.000Z",24).points).toHaveLength(9);});
+});
