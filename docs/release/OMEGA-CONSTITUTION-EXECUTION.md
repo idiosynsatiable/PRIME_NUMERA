@@ -27,3 +27,6 @@ Previous build 45763439613 passed lint/typecheck/unit/build and three browser jo
 
 ## Private journal milestone
 Explicit one-slot local encrypted save/restore/delete using Web Crypto AES-GCM and PBKDF2 SHA-256 with 600,000 iterations, random salt/IV, schema validation and exact profile scope. No automatic saves or cloud transfer, no password recovery, plain research exports remain unencrypted. Added source-linked anatomical nodes from NCBI Bookshelf; no physical relation inferred. Tests pending. Dependency audit still requires npm registry access and lockfile regeneration. Do not merge or deploy on failed checks.
+
+## AXIOM authorization milestone
+CI 47254923369 passed lint/typecheck/unit/build and four browser journeys; dependency audit failed with 1 critical, 2 high, 11 moderate findings. Added locally frozen hypothesis protocol with explicit alternative explanations, outcome measurement, sampling, baseline and decision criteria; typed research-atlas evidence references; timestamped findings including counterexamples; private JSON export. Session state survives tab switching only. Tests pending. No claim of validated hypotheses or deployment.

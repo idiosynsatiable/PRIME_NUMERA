@@ -30,6 +30,10 @@ test("Omega Studio reveals and switches symbolic modules",async({page})=>{
  await expect(studio).toContainText("Leap Day 2024");
  await studio.getByLabel("Decimal integer",{exact:true}).fill("144");
  await expect(studio).toContainText("Base twelve: 100");
+ await studio.getByRole("button",{name:"AXIOM research"}).click();
+ await expect(studio.getByRole("heading",{name:"AXIOM Ω · hypothesis and counterexample laboratory"})).toBeVisible();
+ await studio.getByRole("button",{name:"Freeze AXIOM protocol"}).click();
+ await expect(studio.getByRole("status").filter({hasText:"Complete every protocol field"})).toBeVisible();
  await studio.getByRole("button",{name:"Engine directory"}).click();
  await expect(studio.locator(".omega-cards article:visible")).toHaveCount(12);
 });
