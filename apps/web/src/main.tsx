@@ -1474,3 +1474,8 @@ createRoot(document.getElementById("root")!).render(
     <Boundary>{shared ? <SharedPage id={shared[1]!} /> : <App />}</Boundary>
   </React.StrictMode>,
 );
+
+// Only the public application shell is eligible for offline installation.
+if (import.meta.env.PROD && location.pathname === "/" && "serviceWorker" in navigator && window.isSecureContext) {
+  window.addEventListener("load", () => { void navigator.serviceWorker.register("/sw.js", { updateViaCache: "none" }).catch(() => { /* online app remains usable */ }); });
+}
