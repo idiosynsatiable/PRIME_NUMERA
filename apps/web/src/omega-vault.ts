@@ -17,14 +17,17 @@ export function validateVault(value:unknown):VaultData{
  if(x.plan!==null){const p=x.plan;if(!p||p.version!==MODEL_VERSION||p.threshold!==4||!checkStamp(p.registeredAt)||!checkDate(p.startDate)||!checkDate(p.endDate)||!frame(p.frame)||!checkNumbers(p.favorites,999999)||!checkNumbers(p.personalNumbers,99))throw new Error("Invalid research plan.");makeResearchPlan(p.startDate,p.endDate,p.registeredAt,p.frame,p.favorites,p.personalNumbers);}
  return x;
 }
-export async function sealJournal(data:VaultData,passphrase:string){
- validateVault(data);const salt=crypto.getRandomValues(new Uint8Array(16)),iv=crypto.getRandomValues(new Uint8Array(12)),key=await derive(passphrase,salt);
- const cipher=await crypto.subtle.encrypt({name:"AES-GCM",iv,additionalData:new TextEncoder().encode("numera-fortuna-v1")},key,new TextEncoder().encode(JSON.stringify(data)));
+export async function sealPrivatePayload(data:unknown,passphrase:string,domain:string){
+ const plain=new TextEncoder().encode(JSON.stringify(data));if(plain.length>249984)throw new Error("Encrypted journal exceeds the local vault size limit.");
+ const salt=crypto.getRandomValues(new Uint8Array(16)),iv=crypto.getRandomValues(new Uint8Array(12)),key=await derive(passphrase,salt);
+ const cipher=await crypto.subtle.encrypt({name:"AES-GCM",iv,additionalData:new TextEncoder().encode(domain)},key,plain);
  return JSON.stringify({version:1,salt:[...salt],iv:[...iv],cipher:[...new Uint8Array(cipher)]});
 }
-export async function openJournal(raw:string,passphrase:string){
+export async function openPrivatePayload(raw:string,passphrase:string,domain:string):Promise<unknown>{
  if(raw.length>1500000)throw new Error("Journal too large.");
  const x=JSON.parse(raw);if(x.version!==1)throw new Error("Unsupported journal version.");const salt=bytes(x.salt,16),iv=bytes(x.iv,12),cipher=bytes(x.cipher),key=await derive(passphrase,salt);
- const data=await crypto.subtle.decrypt({name:"AES-GCM",iv,additionalData:new TextEncoder().encode("numera-fortuna-v1")},key,cipher);
- return validateVault(JSON.parse(new TextDecoder().decode(data)));
+ const data=await crypto.subtle.decrypt({name:"AES-GCM",iv,additionalData:new TextEncoder().encode(domain)},key,cipher);
+ return JSON.parse(new TextDecoder().decode(data));
 }
+export async function sealJournal(data:VaultData,passphrase:string){return sealPrivatePayload(validateVault(data),passphrase,"numera-fortuna-v1");}
+export async function openJournal(raw:string,passphrase:string){return validateVault(await openPrivatePayload(raw,passphrase,"numera-fortuna-v1"));}

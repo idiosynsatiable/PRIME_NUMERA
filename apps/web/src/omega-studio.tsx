@@ -94,7 +94,7 @@ export function OmegaStudio({input,profile}:{input:ProfileInput;profile:Pythagor
     </>}
     <div hidden={tab!=="calendar"}><CalendarLab name={input.name} system={input.system} birth={input.date} personalNumbers={profile?[...new Set([profile.lifePath.value,profile.expression.value,profile.soulUrge.value,profile.personality.value])]:[]}/></div>
     {tab==="research"&&<ResearchLab birth={input.date}/>}
-    <div hidden={tab!=="axiom"}><AxiomLab/></div>
+    <div hidden={tab!=="axiom"}><AxiomLab profile={{name:input.name,birth:input.date,system:input.system}}/></div>
     {tab==="registry"&&<><h3>Twelve-engine coverage directory</h3><p>These are implementation-scope declarations, not certification or test results.</p><div className="omega-cards">{ENGINE_REGISTRY.map(e=><article key={e.id}><h4>{e.name}</h4><p><strong style={{fontSize:"1rem"}}>{e.stage}</strong></p><p>{e.available}</p><small>Remaining: {e.next}</small></article>)}</div></>}
   </section>;
 }

@@ -30,3 +30,6 @@ Explicit one-slot local encrypted save/restore/delete using Web Crypto AES-GCM a
 
 ## AXIOM authorization milestone
 CI 47254923369 passed lint/typecheck/unit/build and four browser journeys; dependency audit failed with 1 critical, 2 high, 11 moderate findings. Added locally frozen hypothesis protocol with explicit alternative explanations, outcome measurement, sampling, baseline and decision criteria; typed research-atlas evidence references; timestamped findings including counterexamples; private JSON export. Session state survives tab switching only. Tests pending. No claim of validated hypotheses or deployment.
+
+## Security repair and AXIOM persistence
+Dependency candidate run 47291584390 passed all gates and reported zero npm vulnerabilities. Applied exact lockfile from its verified diff (blob ef362c2e31b3a3f3c77358da505e7b6c5dc37c33). AXIOM now supports an independent opt-in encrypted local slot, authenticated profile-scoped restoration and explicit replacement/deletion. Existing FORTUNA ciphertext domain and format preserved; bounded payload sizes enforced. Added tests; latest commit requires fresh CI. Full constitution (astronomical ephemeris, automatic charts, secure entitlements, mobile packaging and additional research methods) is still incomplete. No release of those features claimed.
