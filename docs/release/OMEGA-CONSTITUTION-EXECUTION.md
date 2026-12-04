@@ -24,3 +24,6 @@ Follow-up: retain in-memory calendar state across Omega tab navigation; support 
 
 ## Research expansion execution
 Previous build 45763439613 passed lint/typecheck/unit/build and three browser journeys; fourth counted hidden calendar cards. Scope the existing assertions to visible cards, retaining exact counts. New reversible bases 2–36, Julian day conversion, exploratory seeded permutation analysis (minimum 5 per group, exchangeability assumption), raw mean difference and Holm adjustment utility; source-linked research graph with seven nodes and five typed edges. Sources: NASA Moon Phases and Met object 551468. No anatomy-specific count or causal assertion introduced without source. Security findings remain unresolved; no audit bypass or deployment. Tests added, pending execution.
+
+## Private journal milestone
+Explicit one-slot local encrypted save/restore/delete using Web Crypto AES-GCM and PBKDF2 SHA-256 with 600,000 iterations, random salt/IV, schema validation and exact profile scope. No automatic saves or cloud transfer, no password recovery, plain research exports remain unencrypted. Added source-linked anatomical nodes from NCBI Bookshelf; no physical relation inferred. Tests pending. Dependency audit still requires npm registry access and lockfile regeneration. Do not merge or deploy on failed checks.

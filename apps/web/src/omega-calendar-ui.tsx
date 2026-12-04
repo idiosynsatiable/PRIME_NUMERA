@@ -1,7 +1,8 @@
+import { JournalVault } from "./omega-vault-ui";
 import { permutationTest } from "./omega-research";
 import { useMemo,useState } from "react";
 import { FIXED_MONTHS,FIXED_WEEKDAYS,toFixed,fromFixed,fixedExtra,fixedLabel,isLeap,yearDates,parseFavorites,datePatterns,dozenal,MODEL_VERSION,summarizeObservations,makeResearchPlan,inStudy,type ResearchPlan,type Observation } from "./omega-calendar";
-export function CalendarLab({birth,personalNumbers}:{birth:string;personalNumbers:number[]}){
+export function CalendarLab({birth,personalNumbers,name,system}:{birth:string;personalNumbers:number[];name:string;system:string}){
  const [target,setTarget]=useState(birth),[year,setYear]=useState(2027),[month,setMonth]=useState(1);
  const [frame,setFrame]=useState<"gregorian"|"fixed">("fixed");
  const [favorites,setFavorites]=useState("3, 6, 9, 12, 13, 28");
@@ -39,6 +40,7 @@ export function CalendarLab({birth,personalNumbers}:{birth:string;personalNumber
  <button type="button" disabled={!pattern||target>today||records.some(r=>r.date===target)||records.length>=366} onClick={()=>{if(pattern)setRecords([...records,{date:target,rating,score:pattern.score,model:MODEL_VERSION,frame,favorites:config.favorites,personalNumbers,recordedAt:new Date().toISOString()}]);}}>Record observation</button>
  <p>{records.length} observations this session. Matching current model: {matchingRecords.length}. Descriptive averages: 4+ matches {summary.higherMean?.toFixed(2)??"N/A"} (n={summary.higherCount}); fewer than 4 matches {summary.lowerMean?.toFixed(2)??"N/A"} (n={summary.lowerCount}).</p>
  <button type="button" disabled={!plan} onClick={()=>setAnalysisRequested(true)}>Run exploratory randomization</button>{analysisRequested&&<p>{stats?"Higher-minus-lower mean difference: "+stats.meanDifference.toFixed(3)+"; two-sided exploratory permutation p: "+stats.pValue.toFixed(4)+"; shuffles: "+stats.iterations+"; seed: "+stats.seed:"At least five qualifying observations per group are needed."} Ratings may be serially dependent; unrestricted shuffling assumes exchangeability and is not confirmatory. No luck prediction.</p>}
+ <JournalVault data={{schema:1,profile:{name,birth,system},records,plan}} onRestore={d=>{setRecords(d.records);setPlan(d.plan);setAnalysisRequested(false);if(d.plan){setFrame(d.plan.frame);setFavorites(d.plan.favorites.join(", "));setStudyStart(d.plan.startDate);setStudyEnd(d.plan.endDate);}}}/>
  <button type="button" disabled={!!config.error||!validYear} onClick={exportData}>Export private calendar research</button><button type="button" onClick={()=>setRecords([])}>Clear observations</button>
  </section>;
 }
