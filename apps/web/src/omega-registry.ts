@@ -1,7 +1,7 @@
 export type EngineStage="partial"|"planned";
 export const ENGINE_REGISTRY = [
  {id:"numera",name:"NUMERA CORE",stage:"partial",available:"Pythagorean, Chaldean, advanced profile dimensions",next:"Additional sourced multilingual mappings and configurable methods"},
- {id:"astra",name:"ASTRA",stage:"partial",available:"Conventional date-range Sun sign; local birth-time UTC candidate resolution",next:"Verified ephemeris, historical timezones, houses, Vedic charts"},
+ {id:"astra",name:"ASTRA",stage:"partial",available:"Conventional date-range Sun sign; UTC candidate resolution; bundled geocentric Sun, Moon and eight planetary positions, tropical sectors and aspects",next:"Independent planetary fixtures, historical timezones, houses, sidereal/Vedic charts"},
  {id:"genesis",name:"GENESIS",stage:"partial",available:"Manual Human Design type, authority and profile",next:"Automatic chart calculation and validated bodygraph"},
  {id:"dragon",name:"DRAGON",stage:"partial",available:"Chinese lunar-year animal, element and polarity (1900–2100, supported browsers)",next:"BaZi solar terms and four pillars; Zi Wei Dou Shu"},
  {id:"arcana",name:"ARCANA",stage:"partial",available:"78-card draws, upright/reversed, 1/3/5/7/10 cards",next:"Deck artwork, spreads, birth cards and licensing"},

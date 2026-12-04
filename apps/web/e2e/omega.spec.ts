@@ -8,6 +8,11 @@ test("Omega Studio reveals and switches symbolic modules",async({page})=>{
  const studio=page.locator("#omega");
  await expect(studio).toContainText("Scorpio");
  await expect(studio).toContainText("Water Rooster");
+ await studio.getByText("Exact chart preparation · birth time and location").click();
+ await studio.getByLabel("Birth time",{exact:true}).fill("19:10");
+ await studio.getByLabel("IANA timezone",{exact:true}).fill("America/Denver");
+ await expect(studio.getByRole("heading",{name:"ASTRA Ω · calculated celestial positions"})).toBeVisible();
+ await expect(studio.getByRole("button",{name:"Export private ASTRA chart"})).toBeVisible();
  await studio.getByRole("button",{name:"Number laboratory"}).click();
  await expect(studio).toContainText("Personal year");
  await studio.getByText("Complete advanced numerology breakdown").click();

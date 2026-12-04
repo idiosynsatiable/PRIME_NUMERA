@@ -13,6 +13,7 @@
     "@prime-numera/cultural-engines": "0.1.0-alpha.0",
     "@prime-numera/numerology-core": "0.1.0-alpha.0",
     "@prime-numera/share-engine": "0.1.0-alpha.0",
+    "astronomy-engine": "2.1.19",
     "react": "^19.3.0",
     "react-dom": "^19.3.0",
     "sharp": "^0.35.5"
