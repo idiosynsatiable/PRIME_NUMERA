@@ -1,5 +1,5 @@
 import {describe,it,expect} from "vitest";
-import {convertRadix,gregorianToJdn,jdnToGregorian,permutationTest,holmAdjust} from "../src/omega-research";
+import {convertRadix,gregorianToJdn,jdnToGregorian,permutationTest,holmAdjust,julianToJdn,jdnToJulian,gregorianToOrdinal,ordinalToGregorian} from "../src/omega-research";
 import {RESEARCH_NODES,RESEARCH_EDGES} from "../src/omega-research-graph";
 describe("Research extension",()=>{
  it("converts exact integers both ways",()=>{expect(convertRadix("28",10,12)).toBe("24");expect(convertRadix("24",12,10)).toBe("28");expect(convertRadix("Z",36,10)).toBe("35");expect(()=>convertRadix("2",2,10)).toThrow();});
@@ -7,4 +7,11 @@ describe("Research extension",()=>{
  it("reproduces exploratory randomization and effect size",()=>{const rows=Array.from({length:20},(_,i)=>({score:i<10?4:2,rating:i<10?5:1}));const a=permutationTest(rows);expect(a?.meanDifference).toBe(4);expect(a?.pValue).toBeLessThan(.05);expect(permutationTest(rows)).toEqual(a);expect(permutationTest(rows.slice(0,5))).toBeNull();});
  it("adjusts a family of p-values",()=>{expect(holmAdjust([.01,.04,.03])).toEqual([.03,.06,.06]);});
  it("has no dangling graph references",()=>{const ids=new Set<string>(RESEARCH_NODES.map(n=>n.id));expect(RESEARCH_EDGES.every(e=>ids.has(e.from)&&ids.has(e.to))).toBe(true);});
+});
+
+describe("Civil and ordinal calendar boundaries",()=>{
+ it("matches USNO Gregorian reform fixtures",()=>{expect(julianToJdn("1582-10-04")).toBe(2299160);expect(gregorianToJdn("1582-10-15")).toBe(2299161);expect(jdnToJulian(gregorianToJdn("2000-01-01"))).toBe("1999-12-19");});
+ it("preserves the distinct Julian century leap rule",()=>{expect(jdnToJulian(julianToJdn("1900-02-29"))).toBe("1900-02-29");expect(()=>julianToJdn("1901-02-29")).toThrow();});
+ it("round trips ordinal leap boundaries",()=>{expect(gregorianToOrdinal("2024-12-31")).toEqual({year:2024,day:366});expect(ordinalToGregorian(2024,60)).toBe("2024-02-29");expect(()=>ordinalToGregorian(1900,366)).toThrow();});
+ it("round trips every date in a Gregorian 400-year cycle through Julian civil dates",()=>{const start=gregorianToJdn("1600-01-01");for(let n=start;n<start+146097;n++){if(julianToJdn(jdnToJulian(n))!==n||gregorianToJdn(jdnToGregorian(n))!==n)throw new Error("Calendar roundtrip failed at "+n);}},20000);
 });

@@ -25,3 +25,29 @@ export function permutationTest(rows:readonly {score:number;rating:number}[],see
  return {higherCount:n,lowerCount:m,meanDifference:observed,pValue:(extreme+1)/(iterations+1),iterations,seed};
 }
 export function holmAdjust(p:readonly number[]){if(p.some(x=>!Number.isFinite(x)||x<0||x>1))throw new RangeError("Invalid p-value.");const out=Array<number>(p.length),sorted=p.map((v,i)=>({v,i})).sort((a,b)=>a.v-b.v);let prior=0;sorted.forEach((x,i)=>{prior=Math.min(1,Math.max(prior,x.v*(p.length-i)));out[x.i]=prior;});return out;}
+
+/** Proleptic Julian civil calendar, distinct from a jurisdiction's historical adoption date. */
+export function julianToJdn(date:string){
+ if(!/^\d{4}-\d{2}-\d{2}$/.test(date))throw new RangeError("Use Julian YYYY-MM-DD.");
+ const [year,month,day]=date.split("-").map(Number);
+ const days=[31,year%4===0?29:28,31,30,31,30,31,31,30,31,30,31];
+ if(year<1||year>9999||month<1||month>12||day<1||day>days[month-1]!)throw new RangeError("Invalid Julian civil date.");
+ const a=Math.floor((14-month)/12),y=year+4800-a,m=month+12*a-3;
+ return day+Math.floor((153*m+2)/5)+365*y+Math.floor(y/4)-32083;
+}
+export function jdnToJulian(n:number){
+ if(!Number.isInteger(n)||n<julianToJdn("0001-01-01")||n>julianToJdn("9999-12-31"))throw new RangeError("JDN outside Julian years 1–9999.");
+ const c=n+32082,d=Math.floor((4*c+3)/1461),e=c-Math.floor(1461*d/4),m=Math.floor((5*e+2)/153);
+ const day=e-Math.floor((153*m+2)/5)+1,month=m+3-12*Math.floor(m/10),year=d-4800+Math.floor(m/10);
+ return [String(year).padStart(4,"0"),String(month).padStart(2,"0"),String(day).padStart(2,"0")].join("-");
+}
+export function gregorianToOrdinal(date:string){
+ const {year}=dateParts(date);return {year,day:gregorianToJdn(date)-gregorianToJdn(String(year).padStart(4,"0")+"-01-01")+1};
+}
+export function ordinalToGregorian(year:number,day:number){
+ if(!Number.isInteger(year)||year<1||year>9999||!Number.isInteger(day)||day<1)throw new RangeError("Invalid ordinal date.");
+ const first=gregorianToJdn(String(year).padStart(4,"0")+"-01-01");
+ const last=gregorianToJdn(String(year).padStart(4,"0")+"-12-31");
+ if(first+day-1>last)throw new RangeError("Ordinal exceeds year length.");
+ return jdnToGregorian(first+day-1);
+}

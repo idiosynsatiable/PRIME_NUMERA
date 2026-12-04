@@ -36,3 +36,6 @@ Dependency candidate run 47291584390 passed all gates and reported zero npm vuln
 
 ## Offline application shell
 Prior committed CI run 47405012507 passed 179 unit tests in 47 files, 4 browser tests and zero reported npm vulnerabilities. Added build-versioned service worker, 192/512 PNG icons and manifest scope; precaches only public shell and known static assets, never API, share or private journal responses. Root navigation is network-first with offline fallback; normal service-worker activation avoids forcibly replacing active tabs. New browser test exercises offline reload and calendar calculations. Initial online visit required, offline share/revocation unavailable; full installation/device acceptance and new CI remain pending.
+
+## Civil calendar interoperability
+Added reversible proleptic Julian civil date and Gregorian ordinal date conversion, sourced USNO reform boundary fixtures and a full 146,097-day Gregorian cycle round-trip test. Calendar conventions explicitly differ from historical jurisdiction adoption dates. Test execution pending.
