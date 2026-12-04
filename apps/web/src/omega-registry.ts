@@ -2,7 +2,7 @@ export type EngineStage="partial"|"planned";
 export const ENGINE_REGISTRY = [
  {id:"numera",name:"NUMERA CORE",stage:"partial",available:"Pythagorean, Chaldean, advanced profile dimensions",next:"Additional sourced multilingual mappings and configurable methods"},
  {id:"astra",name:"ASTRA",stage:"partial",available:"Conventional date-range Sun sign; UTC candidate resolution; bundled geocentric Sun, Moon and eight planetary positions, tropical sectors, aspects, ascendant, Midheaven, equal and whole-sign houses",next:"Independent planetary fixtures, historical timezones, additional houses, lunar nodes and sidereal/Vedic charts"},
- {id:"genesis",name:"GENESIS",stage:"partial",available:"Manual Human Design type, authority and profile",next:"Automatic chart calculation and validated bodygraph"},
+ {id:"genesis",name:"GENESIS",stage:"partial",available:"Manual chart entry plus experimental 26 activations, 64 gates, 384 lines, 36 channels, nine-center schematic, type, authority and definition",next:"Independent chart comparisons, shared birth-input state, cross synthesis and licensed advanced interpretive content"},
  {id:"dragon",name:"DRAGON",stage:"partial",available:"Chinese lunar-year animal, element and polarity (1900–2100, supported browsers)",next:"BaZi solar terms and four pillars; Zi Wei Dou Shu"},
  {id:"arcana",name:"ARCANA",stage:"partial",available:"78-card draws, upright/reversed, 1/3/5/7/10 cards",next:"Deck artwork, spreads, birth cards and licensing"},
  {id:"oracle",name:"ORACLE",stage:"partial",available:"64 hexagrams, coin casting, existing cultural Atlas and runes",next:"Independent hexagram fixtures, yarrow and sourced traditions"},

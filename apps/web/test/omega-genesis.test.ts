@@ -1,0 +1,8 @@
+import {describe,it,expect} from "vitest";
+import {GATE_WHEEL,CENTERS,CHANNELS,gateLine,channelGraph,calculateGenesis,designInstant,trueNode} from "../src/omega-genesis";
+describe("GENESIS",()=>{
+ it("covers 64 unique gates, 384 gate lines, nine centers and 36 channels",()=>{expect(new Set(GATE_WHEEL).size).toBe(64);expect(new Set(Object.values(CENTERS).flat()).size).toBe(64);expect(CHANNELS).toHaveLength(36);const keys=new Set<string>();for(let i=0;i<384;i++){const g=gateLine(302+(i+.5)*.9375);keys.add(g.gate+"."+g.line);}expect(keys.size).toBe(384);expect(gateLine(302)).toMatchObject({gate:41,line:1});});
+ it("classifies synthetic channel graphs without guessing",()=>{expect(channelGraph([]).type).toBe("Reflector");expect(channelGraph([5,15]).type).toBe("Generator");expect(channelGraph([20,34]).type).toBe("Manifesting Generator");expect(channelGraph([21,45]).type).toBe("Manifestor");expect(channelGraph([64,47]).type).toBe("Projector");expect(channelGraph([6,59]).authority).toBe("Emotional");expect(channelGraph([5,15,64,47]).definition).toBe("Split");});
+ it("solves exact solar arc and yields 26 activations",()=>{const utc="1989-12-19T15:30:00.000Z";const d=designInstant(utc);expect(d.solarArc).toBeCloseTo(88,5);const c=calculateGenesis(utc);expect(c.personality).toHaveLength(13);expect(c.design).toHaveLength(13);expect(c.personality[0]).toMatchObject({gate:11,line:6});expect(c.design[0]).toMatchObject({gate:46,line:2});expect(c.profile).toBe("6/2");});
+ it("uses an osculating node near the 2024 April solar eclipse",()=>{const n=trueNode("2024-04-08T18:21:00.000Z");expect(n).toBeGreaterThan(10);expect(n).toBeLessThan(25);});
+});

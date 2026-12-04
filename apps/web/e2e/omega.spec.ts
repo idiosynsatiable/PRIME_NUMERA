@@ -24,6 +24,9 @@ test("Omega Studio reveals and switches symbolic modules",async({page})=>{
  await expect(studio.locator(".omega-hex div")).toHaveCount(6);
  await studio.getByRole("button",{name:"Human Design",exact:true}).click();
  await studio.getByLabel("Type",{exact:true}).selectOption("Manifesting Generator");
+ await studio.getByLabel("GENESIS birth time",{exact:true}).fill("19:10");
+ await studio.getByLabel("GENESIS IANA timezone",{exact:true}).fill("America/Denver");
+ await expect(studio.getByRole("button",{name:"Export private GENESIS chart"})).toBeVisible();
  await studio.getByRole("button",{name:"Pattern synthesis"}).click();
  await expect(studio).toContainText("Manifesting Generator");
  await studio.getByRole("button",{name:"Mathematics lab"}).click();

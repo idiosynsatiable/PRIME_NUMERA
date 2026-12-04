@@ -2,6 +2,7 @@ import { useState } from "react";
 import { westernZodiac, chineseZodiac, dateGrid, personalCycles, drawTarot, HEXAGRAMS, randomIndex, HD_TYPES, HD_AUTHORITIES, HD_PROFILES, digitalRoot, castCoins } from "./omega-engine";
 import { type ProfileInput } from "./profile-storage";
 import { analyzeInteger, classifyInteger, generateSequence, numericOverlap, type EvidenceNode } from "./omega-lab";
+import { GenesisLab } from "./omega-genesis-ui";
 import { BirthTimeLab } from "./omega-birth-ui";
 import { AxiomLab } from "./omega-axiom-ui";
 import { ResearchLab } from "./omega-research-ui";
@@ -74,11 +75,12 @@ export function OmegaStudio({input,profile}:{input:ProfileInput;profile:Pythagor
       {cast&&<div aria-live="polite"><h4>{cast.primary}. {HEXAGRAMS[cast.primary-1]}</h4><div className="omega-hex">{[...cast.lines].reverse().map((n,i)=><div key={i} aria-label={"Line "+(6-i)+": "+n}><span>{n%2?"━━━━━━":"━━  ━━"}</span> {n} {n===6||n===9?"· changing":""}</div>)}</div><p>Changing lines: {cast.changing.join(", ")||"None"}</p><h4>Relating hexagram: {cast.relating}. {HEXAGRAMS[cast.relating-1]}</h4></div>}
     </>}
     {tab==="design"&&<>
-      <h3>Human Design chart companion</h3><p>Enter values from a chart you already have. Automatic bodygraph calculation is not implemented; no birth time, chart or type is guessed.</p>
+      <h3>Human Design chart companion</h3><p>Enter values from a chart you already have. Manual chart details are preserved separately from the experimental calculated chart.</p>
       <label>Type<select aria-label="Type" value={hdType} onChange={e=>setHdType(e.target.value)}><option value="">Not entered</option>{HD_TYPES.map(x=><option key={x}>{x}</option>)}</select></label>
       <label>Authority<select aria-label="Authority" value={authority} onChange={e=>setAuthority(e.target.value)}><option value="">Not entered</option>{HD_AUTHORITIES.map(x=><option key={x}>{x}</option>)}</select></label>
       <label>Profile<select aria-label="Profile" value={hdProfile} onChange={e=>setHdProfile(e.target.value)}><option value="">Not entered</option>{HD_PROFILES.map(x=><option key={x}>{x}</option>)}</select></label><p>Self-entered, unverified chart details. Not a scientific personality assessment.</p>
     </>}
+    <div hidden={tab!=="design"}><GenesisLab date={input.date}/></div>
     {tab==="synthesis"&&<>
       <h3>Your constellation of themes</h3><div className="omega-cards"><article><h4>Numerology</h4><p>{profile?"Life Path "+profile.lifePath.value+" · Destiny "+profile.expression.value+" · Soul Urge "+profile.soulUrge.value:"Chaldean profile selected"}</p></article><article><h4>Calendrical symbolism</h4><p>{sky.sign} · {lunar?lunar.element+" "+lunar.animal:"Chinese calendar unavailable"}</p></article><article><h4>Human Design</h4><p>{[hdType,authority,hdProfile].filter(Boolean).join(" · ")||"Not entered"}</p></article></div>
       <h3>Traceable evidence</h3><div className="omega-cards">{nodes.map(n=><article key={n.id}><h4>{n.label}</h4><strong>{n.value}</strong><p>{n.kind} · {n.method}</p></article>)}</div>
