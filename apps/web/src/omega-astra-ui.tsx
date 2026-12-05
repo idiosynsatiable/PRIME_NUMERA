@@ -1,7 +1,6 @@
-import {useMemo,useState} from "react";
+import {useMemo} from "react";
 import {calculateSky,TROPICAL_SIGNS,calculateAngles,houseCusps,type ObserverCoordinates,type HouseSystem} from "./omega-astra";
-export function AstronomicalChart({candidates,coordinates}:{candidates:string[];coordinates:ObserverCoordinates|null}){
- const [choice,setChoice]=useState(""),[houseSystem,setHouseSystem]=useState<HouseSystem>("whole-sign");
+export function AstronomicalChart({candidates,coordinates,choice,setChoice,houseSystem,setHouseSystem}:{candidates:string[];coordinates:ObserverCoordinates|null;choice:string;setChoice:(value:string)=>void;houseSystem:HouseSystem;setHouseSystem:(value:HouseSystem)=>void}){
  const utc=candidates.length===1?candidates[0]!:candidates.includes(choice)?choice:"";
  const result=useMemo(()=>{try{return utc?{chart:calculateSky(utc),error:""}:{chart:null,error:""};}catch(e){return {chart:null,error:e instanceof Error?e.message:"Calculation failed."};}},[utc]);
  const c=result.chart;

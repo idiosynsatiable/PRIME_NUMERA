@@ -1,7 +1,9 @@
-import { useState } from "react";
+import { useState,useMemo } from "react";
 import { westernZodiac, chineseZodiac, dateGrid, personalCycles, drawTarot, HEXAGRAMS, randomIndex, HD_TYPES, HD_AUTHORITIES, HD_PROFILES, digitalRoot, castCoins } from "./omega-engine";
 import { type ProfileInput } from "./profile-storage";
 import { analyzeInteger, classifyInteger, generateSequence, numericOverlap, type EvidenceNode } from "./omega-lab";
+import { EMPTY_BIRTH,patchBirth,buildPersonalAtlas,type BirthContext } from "./omega-personal-atlas";
+import { PersonalAtlas } from "./omega-personal-atlas-ui";
 import { TraditionsLab } from "./omega-traditions-ui";
 import { GenesisLab } from "./omega-genesis-ui";
 import { BirthTimeLab } from "./omega-birth-ui";
@@ -16,6 +18,9 @@ import type { PythagoreanProfile } from "@prime-numera/numerology-core";
 
 export function OmegaStudio({input,profile}:{input:ProfileInput;profile:PythagoreanProfile|null}) {
   const [tab,setTab]=useState("sky");
+  const [birth,setBirth]=useState<BirthContext>(EMPTY_BIRTH);
+  const updateBirth=(patch:Partial<BirthContext>)=>setBirth(old=>patchBirth(old,patch));
+  const personalAtlas=useMemo(()=>buildPersonalAtlas(input.date,birth),[input.date,birth]);
   const [target,setTarget]=useState(()=>{const d=new Date();return [d.getFullYear(),String(d.getMonth()+1).padStart(2,"0"),String(d.getDate()).padStart(2,"0")].join("-");});
   const [spread,setSpread]=useState(3);
   const [cards,setCards]=useState<ReturnType<typeof drawTarot>>([]);
@@ -40,7 +45,7 @@ export function OmegaStudio({input,profile}:{input:ProfileInput;profile:Pythagor
   const overlap=numericOverlap(nodes);
   const tabs=[["sky","Zodiac & lunar"],["numbers","Number laboratory"],["tarot","Tarot & I Ching"],["design","Human Design"],["traditions","BaZi & Vedic"],["synthesis","Pattern synthesis"],["math","Mathematics lab"],["calendar","13 × 28 & FORTUNA"],["research","Research atlas"],["axiom","AXIOM research"],["registry","Engine directory"]];
   function exportReflection() {
-    const text=JSON.stringify({schemaVersion:1,western:sky,chinese:lunar,personalCycles:cycles,grid,tarot:cards,hexagram:hex===null?null:{number:hex+1,title:HEXAGRAMS[hex]},humanDesign:{source:"user-entered",type:hdType,authority,profile:hdProfile},identity,journal,coinCast:cast,evidence:nodes,overlap,researchAtlas:{nodes:RESEARCH_NODES,edges:RESEARCH_EDGES}},null,2);
+    const text=JSON.stringify({schemaVersion:1,western:sky,chinese:lunar,personalCycles:cycles,grid,tarot:cards,hexagram:hex===null?null:{number:hex+1,title:HEXAGRAMS[hex]},humanDesign:{source:"user-entered",type:hdType,authority,profile:hdProfile},identity,journal,coinCast:cast,evidence:nodes,overlap,personalAtlas:{birthInputs:birth,...personalAtlas},researchAtlas:{nodes:RESEARCH_NODES,edges:RESEARCH_EDGES}},null,2);
     const url=URL.createObjectURL(new Blob([text],{type:"application/json"}));
     const a=document.createElement("a");a.href=url;a.download="numera-omega-private.json";a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
   }
@@ -52,7 +57,7 @@ export function OmegaStudio({input,profile}:{input:ProfileInput;profile:Pythagor
     {tab==="sky"&&<><div className="omega-cards">
       <article><h3>Western zodiac</h3><strong>{sky.sign}</strong><p>{sky.element} · {sky.modality}</p><small>Conventional date ranges, not an astronomical chart. {sky.nearBoundary?"Near a sign boundary; exact birth time and an ephemeris are necessary.":"Moon and rising signs require an ephemeris and additional birth details."}</small></article>
       <article><h3>Chinese zodiac</h3><strong>{lunar?lunar.element+" "+lunar.animal:"Unavailable"}</strong>{lunar&&<p>{lunar.polarity} · lunar year {lunar.lunarYear} · cycle {lunar.cycle}/60</p>}<small>Chinese lunisolar new-year convention using the device's Intl calendar, supported dates 1900–2100. BaZi uses different solar-term boundaries.</small></article>
-    </div><BirthTimeLab date={input.date}/></>}
+    </div><BirthTimeLab date={input.date} birth={birth} updateBirth={updateBirth}/></>}
     {tab==="numbers"&&<>
       <h3>Personal year, month and day</h3><label>Explore date<input type="date" value={target} onChange={e=>setTarget(e.target.value)}/></label>
       {cycles?<div className="omega-cards">{Object.entries(cycles).map(([key,value])=><article key={key}><h4>Personal {key}</h4><strong>{value}</strong><p>{reflection(value).title}</p></article>)}</div>:<p>Choose a valid date.</p>}
@@ -81,9 +86,10 @@ export function OmegaStudio({input,profile}:{input:ProfileInput;profile:Pythagor
       <label>Authority<select aria-label="Authority" value={authority} onChange={e=>setAuthority(e.target.value)}><option value="">Not entered</option>{HD_AUTHORITIES.map(x=><option key={x}>{x}</option>)}</select></label>
       <label>Profile<select aria-label="Profile" value={hdProfile} onChange={e=>setHdProfile(e.target.value)}><option value="">Not entered</option>{HD_PROFILES.map(x=><option key={x}>{x}</option>)}</select></label><p>Self-entered, unverified chart details. Not a scientific personality assessment.</p>
     </>}
-    <div hidden={tab!=="design"}><GenesisLab date={input.date}/></div>
-    <div hidden={tab!=="traditions"}><TraditionsLab date={input.date}/></div>
+    <div hidden={tab!=="design"}><GenesisLab date={input.date} birth={birth} updateBirth={updateBirth}/></div>
+    <div hidden={tab!=="traditions"}><TraditionsLab date={input.date} birth={birth} updateBirth={updateBirth}/></div>
     {tab==="synthesis"&&<>
+      <PersonalAtlas atlas={personalAtlas}/>
       <h3>Your constellation of themes</h3><div className="omega-cards"><article><h4>Numerology</h4><p>{profile?"Life Path "+profile.lifePath.value+" · Destiny "+profile.expression.value+" · Soul Urge "+profile.soulUrge.value:"Chaldean profile selected"}</p></article><article><h4>Calendrical symbolism</h4><p>{sky.sign} · {lunar?lunar.element+" "+lunar.animal:"Chinese calendar unavailable"}</p></article><article><h4>Human Design</h4><p>{[hdType,authority,hdProfile].filter(Boolean).join(" · ")||"Not entered"}</p></article></div>
       <h3>Traceable evidence</h3><div className="omega-cards">{nodes.map(n=><article key={n.id}><h4>{n.label}</h4><strong>{n.value}</strong><p>{n.kind} · {n.method}</p></article>)}</div>
       <h3>Exact numerical overlap</h3>{overlap.length?overlap.map(o=><p key={o.value}><strong>{o.value}</strong>: {o.labels.join(" · ")}</p>):<p>No equal core numerical values in this profile.</p>}<small>Equal values are arithmetic matches, not independent corroboration or predictive evidence.</small>
