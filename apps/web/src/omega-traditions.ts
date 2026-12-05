@@ -42,3 +42,25 @@ export function calculateVedic(utc:string,offset:number,coordinates:ObserverCoor
  const points=[...chart.positions.filter(p=>!["Uranus","Neptune","Pluto"].includes(p.body)).map(p=>({body:p.body,longitude:p.longitude})),{body:"Rahu",longitude:node},{body:"Ketu",longitude:node+180},...(angles?[{body:"Lagna",longitude:angles.ascendant.longitude}]:[])].map(p=>({body:p.body,...siderealPosition(p.longitude,offset)}));
  return {version:"astra-vedic-offset-v1",utc,offset,offsetConvention:"User-supplied offset at the birth instant; not an automatically calculated Lahiri ayanamsha.",points,dasha:vimshottari(points.find(p=>p.body==="Moon")!.longitude),dashaConvention:"Symbolic year lengths, relative ages, no calendar-date conversion."};
 }
+
+export const HIDDEN_STEMS=[[9],[5,9,7],[0,2,4],[1],[4,1,9],[2,4,6],[3,5],[5,3,1],[6,8,4],[7],[4,7,3],[8,0]] as const;
+const GODS=[["Friend","Rob Wealth"],["Eating God","Hurting Officer"],["Indirect Wealth","Direct Wealth"],["Seven Killings","Direct Officer"],["Indirect Resource","Direct Resource"]] as const;
+export function tenGod(dayStem:number,targetStem:number){
+ if(![dayStem,targetStem].every(x=>Number.isInteger(x)&&x>=0&&x<10))throw new RangeError("Invalid stem index.");
+ return GODS[mod(Math.floor(targetStem/2)-Math.floor(dayStem/2),5)]![Number(dayStem%2!==targetStem%2)]!;
+}
+export function baziRelationships(chart:ReturnType<typeof calculateBazi>){
+ const day=chart.pillars[2]!.stemIndex;
+ return chart.pillars.map(p=>({label:p.label,visible:{stem:p.stem,relation:p.label==="Day"?"Day Master":tenGod(day,p.stemIndex)},hidden:HIDDEN_STEMS[p.branchIndex]!.map(s=>({stem:STEMS[s]!,relation:tenGod(day,s)}))}));
+}
+export function luckPillars(chart:ReturnType<typeof calculateBazi>,direction:"forward"|"reverse"){
+ if(direction!=="forward"&&direction!=="reverse")throw new RangeError("Choose an explicit direction.");
+ const instant=Date.parse(chart.utc),sign=direction==="forward"?1:-1;
+ // Search month-start solar crossings (315°, 345°, 15° ...), not mid-month terms.
+ const start=new Date(instant-40*86400000);
+ const events=Array.from({length:12},(_,i)=>{const longitude=mod(315+i*30,360);const first=SearchSunLongitude(longitude,start,81);return first?{longitude,utc:first.date.toISOString(),ms:first.date.getTime()}:null;}).filter(x=>x!==null);
+ const next=events.filter(x=>sign*(x.ms-instant)>=0).sort((a,b)=>Math.abs(a.ms-instant)-Math.abs(b.ms-instant))[0];
+ if(!next)throw new Error("Adjacent month-start solar term unavailable.");
+ const days=Math.abs(next.ms-instant)/86400000,startingAge=days/3,month=chart.pillars[1]!,day=chart.pillars[2]!.stemIndex;
+ return {version:"dragon-dayun-v1",direction,boundaryUtc:next.utc,boundaryTerm:SOLAR_TERMS[Math.floor(next.longitude/15)]!,distanceDays:days,startingAge,convention:"Explicit direction, adjacent Jie instant, three elapsed days per symbolic year; not a forecast.",periods:Array.from({length:10},(_,i)=>{const p=pillar(month.stemIndex+sign*(i+1),month.branchIndex+sign*(i+1));return {...p,startAge:startingAge+10*i,endAge:startingAge+10*(i+1),relation:tenGod(day,p.stemIndex)};})};
+}
