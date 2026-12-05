@@ -15,9 +15,11 @@ export function jdnToGregorian(n:number){
  const day=e-Math.floor((153*m+2)/5)+1,month=m+3-12*Math.floor(m/10),year=100*b+d-4800+Math.floor(m/10);
  return [String(year).padStart(4,"0"),String(month).padStart(2,"0"),String(day).padStart(2,"0")].join("-");
 }
-export function permutationTest(rows:readonly {score:number;rating:number}[],seed=28491,iterations=1999){
- if(rows.length>366||rows.some(r=>!Number.isInteger(r.score)||r.score<0||r.score>7||!Number.isInteger(r.rating)||r.rating<1||r.rating>5)||!Number.isInteger(iterations)||iterations<99||iterations>10000)throw new RangeError("Invalid study inputs.");
- const labels=rows.map(r=>r.score>=4),ratings=rows.map(r=>r.rating),n=labels.filter(Boolean).length,m=rows.length-n;
+type StudyRow = { score: number; rating: number };
+
+export function permutationTest(rows: readonly StudyRow[], seed=28491, iterations=1999, threshold=4){
+ if(rows.length>366||rows.some(r=>!Number.isInteger(r.score)||r.score<0||r.score>7||!Number.isInteger(r.rating)||r.rating<1||r.rating>5)||!Number.isInteger(iterations)||iterations<99||iterations>10000||!Number.isInteger(seed)||seed<0||seed>0xffffffff||!Number.isInteger(threshold)||threshold<1||threshold>7)throw new RangeError("Invalid study inputs.");
+ const labels=rows.map(r=>r.score>=threshold),ratings=rows.map(r=>r.rating),n=labels.filter(Boolean).length,m=rows.length-n;
  if(n<5||m<5)return null;
  const diff=(values:number[])=>{let a=0,b=0;values.forEach((v,i)=>{if(labels[i])a+=v;else b+=v;});return a/n-b/m;};
  const observed=diff(ratings);let state=seed>>>0;const rand=()=>{state=(Math.imul(1664525,state)+1013904223)>>>0;return state/4294967296;};
@@ -25,6 +27,37 @@ export function permutationTest(rows:readonly {score:number;rating:number}[],see
  return {higherCount:n,lowerCount:m,meanDifference:observed,pValue:(extreme+1)/(iterations+1),iterations,seed};
 }
 export function holmAdjust(p:readonly number[]){if(p.some(x=>!Number.isFinite(x)||x<0||x>1))throw new RangeError("Invalid p-value.");const out=Array<number>(p.length),sorted=p.map((v,i)=>({v,i})).sort((a,b)=>a.v-b.v);let prior=0;sorted.forEach((x,i)=>{prior=Math.min(1,Math.max(prior,x.v*(p.length-i)));out[x.i]=prior;});return out;}
+
+const FORTUNA_THRESHOLDS = [3, 4, 5] as const;
+
+/** Keep the frozen four-match comparison and correct the fixed sensitivity family. */
+export function analyzeFortunaStudy(rows: readonly StudyRow[]) {
+ const comparisons = FORTUNA_THRESHOLDS.map((threshold) => {
+  const higher = rows.filter((row) => row.score >= threshold);
+  const lower = rows.filter((row) => row.score < threshold);
+  const mean = (group: readonly StudyRow[]) => group.length
+   ? group.reduce((sum, row) => sum + row.rating, 0) / group.length
+   : null;
+  return {
+   threshold,
+   primary: threshold === 4,
+   higherCount: higher.length,
+   lowerCount: lower.length,
+   higherMean: mean(higher),
+   lowerMean: mean(lower),
+   randomization: permutationTest(rows, 28491, 1999, threshold),
+  };
+ });
+ // Reserve a place for every planned comparison even when a group is too small.
+ const adjusted = holmAdjust(comparisons.map((comparison) => comparison.randomization?.pValue ?? 1));
+ return {
+  method: "fortuna-permutation-holm-1",
+  comparisons: comparisons.map((comparison, index) => ({
+   ...comparison,
+   adjustedPValue: comparison.randomization ? adjusted[index]! : null,
+  })),
+ };
+}
 
 /** Proleptic Julian civil calendar, distinct from a jurisdiction's historical adoption date. */
 export function julianToJdn(date:string){

@@ -1,5 +1,5 @@
 import { JournalVault } from "./omega-vault-ui";
-import { permutationTest } from "./omega-research";
+import { analyzeFortunaStudy } from "./omega-research";
 import { useMemo,useState } from "react";
 import { FIXED_MONTHS,FIXED_WEEKDAYS,toFixed,fromFixed,fixedExtra,fixedLabel,isLeap,yearDates,parseFavorites,datePatterns,dozenal,MODEL_VERSION,summarizeObservations,makeResearchPlan,inStudy,type ResearchPlan,type Observation } from "./omega-calendar";
 export function CalendarLab({birth,personalNumbers,name,system}:{birth:string;personalNumbers:number[];name:string;system:string}){
@@ -17,10 +17,10 @@ export function CalendarLab({birth,personalNumbers,name,system}:{birth:string;pe
  const validYear=Number.isInteger(year)&&year>=1&&year<=9999;
  const matchingRecords=records.filter(r=>r.frame===frame&&r.favorites.join(",")===config.favorites.join(",")&&r.personalNumbers.join(",")===personalNumbers.join(","));
  const summary=summarizeObservations(matchingRecords);
- const studyRecords=plan?records.filter(r=>r.frame===plan.frame&&r.favorites.join(",")===plan.favorites.join(",")&&r.personalNumbers.join(",")===plan.personalNumbers.join(",")&&r.recordedAt>=plan.registeredAt&&inStudy(plan,r.date,r.recordedAt.slice(0,10))):[];
+ const studyRecords=useMemo(()=>plan?records.filter(r=>r.frame===plan.frame&&r.favorites.join(",")===plan.favorites.join(",")&&r.personalNumbers.join(",")===plan.personalNumbers.join(",")&&r.recordedAt>=plan.registeredAt&&inStudy(plan,r.date,r.recordedAt.slice(0,10))):[],[plan,records]);
  const [analysisRequested,setAnalysisRequested]=useState(false);
- const stats=useMemo(()=>analysisRequested?permutationTest(studyRecords):null,[analysisRequested,studyRecords]);
- function exportData(){const blob=new Blob([JSON.stringify({version:MODEL_VERSION,frame,favorites:config.favorites,personalNumbers,year,rows,researchPlan:plan,observations:records,exploratoryAnalysis:stats},null,2)],{type:"application/json"});const url=URL.createObjectURL(blob);const a=document.createElement("a");a.href=url;a.download="numera-fortuna-private.json";a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);}
+ const stats=useMemo(()=>analysisRequested?analyzeFortunaStudy(studyRecords):null,[analysisRequested,studyRecords]);
+ function exportData(){const blob=new Blob([JSON.stringify({version:MODEL_VERSION,frame,favorites:config.favorites,personalNumbers,year,rows,researchPlan:plan,observations:records,exploratoryAnalysis:stats?.comparisons.find(result=>result.primary)?.randomization??null,studyAnalysis:stats},null,2)],{type:"application/json"});const url=URL.createObjectURL(blob);const a=document.createElement("a");a.href=url;a.download="numera-fortuna-private.json";a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);}
  return <section aria-label="CHRONOS and FORTUNA calendar laboratory">
  <h3>CHRONOS Ω · 13 × 28 calendar</h3><p>International Fixed Calendar: 13 equal months, 52 regular weeks, 364 regular days. Year Day and Leap Day are outside its weekday cycle. Four 91-day analytical quarters are a separate overlay, not four groups of whole months.</p>
  <label>Gregorian date<input aria-label="Gregorian date" type="date" min="0001-01-01" max="9999-12-31" value={target} onChange={e=>setTarget(e.target.value)}/></label>
@@ -39,7 +39,19 @@ export function CalendarLab({birth,personalNumbers,name,system}:{birth:string;pe
  <h3>Observation journal</h3><p>Optional subjective ratings, not predictions. Entries stay in memory while this profile is open, including tab switches. Export before leaving. This prototype does not establish statistical significance.</p><details><summary>Register a future research plan</summary><p>Freeze calendar choice, favorite numbers, core numbers and the 4-match threshold before collecting future observations. This is a local, exportable plan, not a public preregistration service.</p><label>Study start<input type="date" value={studyStart} disabled={!!plan} onChange={e=>setStudyStart(e.target.value)}/></label><label>Study end<input type="date" value={studyEnd} disabled={!!plan} onChange={e=>setStudyEnd(e.target.value)}/></label><button type="button" disabled={!!plan||!!config.error} onClick={()=>{try{setPlan(makeResearchPlan(studyStart,studyEnd,new Date().toISOString(),frame,config.favorites,personalNumbers));setPlanError("");}catch(e){setPlanError(e instanceof Error?e.message:"Invalid plan");}}}>Freeze research plan</button>{planError&&<p role="alert">{planError}</p>}{plan&&<p>Frozen: {plan.startDate} to {plan.endDate} · {plan.frame} · {studyRecords.length} qualifying observations. Export to retain the plan.</p>}</details><label>Observed day rating<select aria-label="Observed day rating" value={rating} onChange={e=>setRating(Number(e.target.value))}>{[1,2,3,4,5].map(x=><option key={x} value={x}>{x} / 5</option>)}</select></label>
  <button type="button" disabled={!pattern||target>today||records.some(r=>r.date===target)||records.length>=366} onClick={()=>{if(pattern)setRecords([...records,{date:target,rating,score:pattern.score,model:MODEL_VERSION,frame,favorites:config.favorites,personalNumbers,recordedAt:new Date().toISOString()}]);}}>Record observation</button>
  <p>{records.length} observations this session. Matching current model: {matchingRecords.length}. Descriptive averages: 4+ matches {summary.higherMean?.toFixed(2)??"N/A"} (n={summary.higherCount}); fewer than 4 matches {summary.lowerMean?.toFixed(2)??"N/A"} (n={summary.lowerCount}).</p>
- <button type="button" disabled={!plan} onClick={()=>setAnalysisRequested(true)}>Run exploratory randomization</button>{analysisRequested&&<p>{stats?"Higher-minus-lower mean difference: "+stats.meanDifference.toFixed(3)+"; two-sided exploratory permutation p: "+stats.pValue.toFixed(4)+"; shuffles: "+stats.iterations+"; seed: "+stats.seed:"At least five qualifying observations per group are needed."} Ratings may be serially dependent; unrestricted shuffling assumes exchangeability and is not confirmatory. No luck prediction.</p>}
+ <button type="button" disabled={!plan} onClick={()=>setAnalysisRequested(true)}>Run exploratory randomization</button>
+ {stats&&<section aria-label="Exploratory study results">
+  <h4>Exploratory study results</h4>
+  <p>The frozen comparison uses four matches. The three- and five-match comparisons check sensitivity to the threshold. Each baseline is the mean rating for dates below that threshold.</p>
+  <p>Each test uses 1,999 shuffles with seed 28,491. Holm adjustment covers all three comparisons. Shuffling assumes interchangeable ratings. Nearby dates may have related ratings, so treat p-values as exploratory.</p>
+  <div className="omega-cards">{stats.comparisons.map(result=><article key={result.threshold}>
+   <h5>{result.threshold}+ matches{result.primary?" · primary":""}</h5>
+   <p>At or above threshold: {result.higherMean?.toFixed(2)??"N/A"} (n={result.higherCount}) · baseline: {result.lowerMean?.toFixed(2)??"N/A"} (n={result.lowerCount})</p>
+   {result.randomization&&result.adjustedPValue!==null
+    ? <p>Mean difference: {result.randomization.meanDifference.toFixed(3)} rating points · p={result.randomization.pValue.toFixed(4)} · Holm-adjusted p={result.adjustedPValue.toFixed(4)}</p>
+    : <p>At least five qualifying observations per group are required for a test.</p>}
+  </article>)}</div>
+ </section>}
  <JournalVault data={{schema:1,profile:{name,birth,system},records,plan}} onRestore={d=>{setRecords(d.records);setPlan(d.plan);setAnalysisRequested(false);if(d.plan){setFrame(d.plan.frame);setFavorites(d.plan.favorites.join(", "));setStudyStart(d.plan.startDate);setStudyEnd(d.plan.endDate);}}}/>
  <button type="button" disabled={!!config.error||!validYear} onClick={exportData}>Export private calendar research</button><button type="button" onClick={()=>setRecords([])}>Clear observations</button>
  </section>;

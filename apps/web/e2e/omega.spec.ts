@@ -1,4 +1,5 @@
 import { test, expect } from "@playwright/test";
+import { readFile } from "node:fs/promises";
 test("Omega Studio reveals and switches symbolic modules",async({page})=>{
  await page.goto("/");
  const form=page.locator("#begin form");
@@ -38,6 +39,24 @@ test("Omega Studio reveals and switches symbolic modules",async({page})=>{
  await expect(studio).toContainText("Leap Day 2024");
  await studio.getByLabel("Decimal integer",{exact:true}).fill("144");
  await expect(studio).toContainText("Base twelve: 100");
+ await expect(studio.getByRole("button",{name:"Run exploratory randomization"})).toBeDisabled();
+ await studio.getByText("Register a future research plan",{exact:true}).click();
+ const futureDate=new Date(Date.now()+2*86_400_000).toISOString().slice(0,10);
+ await studio.getByLabel("Study start").fill(futureDate);
+ await studio.getByLabel("Study end").fill(futureDate);
+ await studio.getByRole("button",{name:"Freeze research plan"}).click();
+ await studio.getByRole("button",{name:"Run exploratory randomization"}).click();
+ const study=studio.getByRole("region",{name:"Exploratory study results"});
+ await expect(study.getByRole("heading",{name:"4+ matches · primary"})).toBeVisible();
+ await expect(study.getByText("At least five qualifying observations per group are required for a test.")).toHaveCount(3);
+ const download=page.waitForEvent("download");
+ await studio.getByRole("button",{name:"Export private calendar research"}).click();
+ const path=await (await download).path();
+ expect(path).not.toBeNull();
+ const report=JSON.parse(await readFile(path!,"utf8"));
+ expect(report.studyAnalysis.method).toBe("fortuna-permutation-holm-1");
+ expect(report.studyAnalysis.comparisons.map((comparison:{threshold:number})=>comparison.threshold)).toEqual([3,4,5]);
+ expect(report.exploratoryAnalysis).toBeNull();
  await studio.getByRole("button",{name:"AXIOM research"}).click();
  await expect(studio.getByRole("heading",{name:"AXIOM Ω · hypothesis and counterexample laboratory"})).toBeVisible();
  await studio.getByRole("button",{name:"Freeze AXIOM protocol"}).click();
