@@ -1,0 +1,7 @@
+import {describe,it,expect} from "vitest";
+import {EMPTY_BIRTH,patchBirth,resolveSharedBirth,buildPersonalAtlas} from "../src/omega-personal-atlas";
+describe("Shared personal atlas",()=>{
+ it("does not infer a missing or ambiguous time",()=>{expect(buildPersonalAtlas("2000-01-01",EMPTY_BIRTH).astra).toBeNull();const b={...EMPTY_BIRTH,time:"01:30",zone:"America/Chicago"};const r=resolveSharedBirth("2024-11-03",b);expect(r.candidates).toHaveLength(2);expect(r.utc).toBe("");expect(resolveSharedBirth("2024-11-03",{...b,confirmedUtc:r.candidates[1]!}).utc).toBe(r.candidates[1]);expect(patchBirth({...b,confirmedUtc:r.candidates[1]!},{zone:"America/Denver"}).confirmedUtc).toBe("");});
+ it("calculates all four charts with one resolved instant",()=>{const a=buildPersonalAtlas("2000-01-01",{...EMPTY_BIRTH,time:"12:00",zone:"UTC",latitude:"0",longitude:"0",ayanamsha:"24"});expect(a.resolution.utc).toBe("2000-01-01T12:00:00.000Z");expect(a.astra?.value?.utc).toBe(a.resolution.utc);expect(a.genesis?.value?.utc).toBe(a.resolution.utc);expect(a.dragon?.value?.utc).toBe(a.resolution.utc);expect(a.vedic?.value?.utc).toBe(a.resolution.utc);expect(a.astra?.value?.houses).toHaveLength(12);});
+ it("isolates invalid coordinates and leaves offset unknown by default",()=>{const a=buildPersonalAtlas("2000-01-01",{...EMPTY_BIRTH,time:"12:00",zone:"UTC",latitude:"100",longitude:"0"});expect(a.resolution.coordinateError).not.toBe("");expect(a.astra?.value?.positions).toHaveLength(10);expect(a.astra?.value?.angles).toBeNull();expect(a.vedic).toBeNull();});
+});
