@@ -1,5 +1,5 @@
 import {describe,it,expect} from "vitest";
-import {analyzeFortunaStudy,convertRadix,gregorianToJdn,jdnToGregorian,permutationTest,holmAdjust,julianToJdn,jdnToJulian,gregorianToOrdinal,ordinalToGregorian} from "../src/omega-research";
+import {analyzeFortunaStudy,analyzeFortunaTiming,convertRadix,gregorianToJdn,jdnToGregorian,permutationTest,holmAdjust,julianToJdn,jdnToJulian,gregorianToOrdinal,ordinalToGregorian} from "../src/omega-research";
 import {RESEARCH_NODES,RESEARCH_EDGES} from "../src/omega-research-graph";
 describe("Research extension",()=>{
  it("converts exact integers both ways",()=>{expect(convertRadix("28",10,12)).toBe("24");expect(convertRadix("24",12,10)).toBe("28");expect(convertRadix("Z",36,10)).toBe("35");expect(()=>convertRadix("2",2,10)).toThrow();});
@@ -15,6 +15,18 @@ describe("Research extension",()=>{
   expect(comparisons[2]).toMatchObject({higherCount:0,lowerCount:20,randomization:null,adjustedPValue:null});
  });
  it("has no dangling graph references",()=>{const ids=new Set<string>(RESEARCH_NODES.map(n=>n.id));expect(RESEARCH_EDGES.every(e=>ids.has(e.from)&&ids.has(e.to))).toBe(true);});
+ it("enumerates cyclic phase alignments and ties, including across leap day",()=>{
+  const start=gregorianToJdn("2024-02-25");
+  const days=Array.from({length:10},(_,index)=>({date:jdnToGregorian(start+index),score:index<5?4:0,rating:index<5?5:1}));
+  const result=analyzeFortunaTiming(days);
+  expect(result.comparisons[1]?.result).toEqual({asExtreme:2,alignments:10,fraction:.2});
+  expect(result.comparisons[2]?.result).toBeNull();
+  expect(analyzeFortunaTiming([...days].reverse())).toEqual(result);
+  expect(analyzeFortunaTiming(days.map(day=>({...day,rating:3}))).comparisons[1]?.result?.fraction).toBe(1);
+  for (const invalid of [[...days.slice(0,4),...days.slice(5)], [...days,days[0]!]]) {
+   expect(analyzeFortunaTiming(invalid)).toMatchObject({contiguous:false,comparisons:[{result:null},{result:null},{result:null}]});
+  }
+ });
 });
 
 describe("Civil and ordinal calendar boundaries",()=>{

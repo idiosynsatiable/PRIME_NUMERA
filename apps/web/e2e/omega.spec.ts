@@ -56,6 +56,8 @@ test("Omega Studio reveals and switches symbolic modules",async({page})=>{
  const report=JSON.parse(await readFile(path!,"utf8"));
  expect(report.studyAnalysis.method).toBe("fortuna-permutation-holm-1");
  expect(report.studyAnalysis.comparisons.map((comparison:{threshold:number})=>comparison.threshold)).toEqual([3,4,5]);
+ expect(report.timingSensitivity.method).toBe("fortuna-cyclic-alignment-1");
+ expect(report.timingSensitivity.comparisons.every((comparison:{result:unknown})=>comparison.result===null)).toBe(true);
  expect(report.exploratoryAnalysis).toBeNull();
  await studio.getByRole("button",{name:"AXIOM research"}).click();
  await expect(studio.getByRole("heading",{name:"AXIOM Ω · hypothesis and counterexample laboratory"})).toBeVisible();

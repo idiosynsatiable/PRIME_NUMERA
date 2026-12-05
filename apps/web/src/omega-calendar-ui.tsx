@@ -1,5 +1,5 @@
 import { JournalVault } from "./omega-vault-ui";
-import { analyzeFortunaStudy } from "./omega-research";
+import { analyzeFortunaStudy, analyzeFortunaTiming } from "./omega-research";
 import { useMemo,useState } from "react";
 import { FIXED_MONTHS,FIXED_WEEKDAYS,toFixed,fromFixed,fixedExtra,fixedLabel,isLeap,yearDates,parseFavorites,datePatterns,dozenal,MODEL_VERSION,summarizeObservations,makeResearchPlan,inStudy,type ResearchPlan,type Observation } from "./omega-calendar";
 export function CalendarLab({birth,personalNumbers,name,system}:{birth:string;personalNumbers:number[];name:string;system:string}){
@@ -20,7 +20,8 @@ export function CalendarLab({birth,personalNumbers,name,system}:{birth:string;pe
  const studyRecords=useMemo(()=>plan?records.filter(r=>r.frame===plan.frame&&r.favorites.join(",")===plan.favorites.join(",")&&r.personalNumbers.join(",")===plan.personalNumbers.join(",")&&r.recordedAt>=plan.registeredAt&&inStudy(plan,r.date,r.recordedAt.slice(0,10))):[],[plan,records]);
  const [analysisRequested,setAnalysisRequested]=useState(false);
  const stats=useMemo(()=>analysisRequested?analyzeFortunaStudy(studyRecords):null,[analysisRequested,studyRecords]);
- function exportData(){const blob=new Blob([JSON.stringify({version:MODEL_VERSION,frame,favorites:config.favorites,personalNumbers,year,rows,researchPlan:plan,observations:records,exploratoryAnalysis:stats?.comparisons.find(result=>result.primary)?.randomization??null,studyAnalysis:stats},null,2)],{type:"application/json"});const url=URL.createObjectURL(blob);const a=document.createElement("a");a.href=url;a.download="numera-fortuna-private.json";a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);}
+ const timing=useMemo(()=>analysisRequested?analyzeFortunaTiming(studyRecords):null,[analysisRequested,studyRecords]);
+ function exportData(){const blob=new Blob([JSON.stringify({version:MODEL_VERSION,frame,favorites:config.favorites,personalNumbers,year,rows,researchPlan:plan,observations:records,exploratoryAnalysis:stats?.comparisons.find(result=>result.primary)?.randomization??null,studyAnalysis:stats,timingSensitivity:timing},null,2)],{type:"application/json"});const url=URL.createObjectURL(blob);const a=document.createElement("a");a.href=url;a.download="numera-fortuna-private.json";a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);}
  return <section aria-label="CHRONOS and FORTUNA calendar laboratory">
  <h3>CHRONOS Ω · 13 × 28 calendar</h3><p>International Fixed Calendar: 13 equal months, 52 regular weeks, 364 regular days. Year Day and Leap Day are outside its weekday cycle. Four 91-day analytical quarters are a separate overlay, not four groups of whole months.</p>
  <label>Gregorian date<input aria-label="Gregorian date" type="date" min="0001-01-01" max="9999-12-31" value={target} onChange={e=>setTarget(e.target.value)}/></label>
@@ -51,6 +52,13 @@ export function CalendarLab({birth,personalNumbers,name,system}:{birth:string;pe
     ? <p>Mean difference: {result.randomization.meanDifference.toFixed(3)} rating points · p={result.randomization.pValue.toFixed(4)} · Holm-adjusted p={result.adjustedPValue.toFixed(4)}</p>
     : <p>At least five qualifying observations per group are required for a test.</p>}
   </article>)}</div>
+  {timing&&<details>
+   <summary>Timing sensitivity</summary>
+   <p>This check keeps ratings in order and rotates their alignment with the dates. It counts how many alignments produce a difference at least as large as the observed one. The fraction describes these alignments and can reflect trends or cycles in the data.</p>
+   {!timing.contiguous?<p>Timing sensitivity requires observations on consecutive days.</p>:<ul>{timing.comparisons.map(({threshold,result})=><li key={threshold}>
+    {threshold}+ matches · {result?`${result.asExtreme} of ${result.alignments} alignments (${(100*result.fraction).toFixed(1)}%)`:'Need at least five observations per group'}
+   </li>)}</ul>}
+  </details>}
  </section>}
  <JournalVault data={{schema:1,profile:{name,birth,system},records,plan}} onRestore={d=>{setRecords(d.records);setPlan(d.plan);setAnalysisRequested(false);if(d.plan){setFrame(d.plan.frame);setFavorites(d.plan.favorites.join(", "));setStudyStart(d.plan.startDate);setStudyEnd(d.plan.endDate);}}}/>
  <button type="button" disabled={!!config.error||!validYear} onClick={exportData}>Export private calendar research</button><button type="button" onClick={()=>setRecords([])}>Clear observations</button>

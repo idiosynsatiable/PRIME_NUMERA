@@ -30,6 +30,37 @@ export function holmAdjust(p:readonly number[]){if(p.some(x=>!Number.isFinite(x)
 
 const FORTUNA_THRESHOLDS = [3, 4, 5] as const;
 
+/** Compare the observed alignment with every cyclic shift of the same rating sequence. */
+export function analyzeFortunaTiming(rows: readonly (StudyRow & { date: string })[]) {
+ const ordered = [...rows].sort((a, b) => a.date.localeCompare(b.date));
+ const offsets = ordered.map(({ date }) => gregorianToJdn(date));
+ const contiguous = offsets.every((day, index) => day === offsets[0]! + index);
+ const comparisons = FORTUNA_THRESHOLDS.map((threshold) => {
+  const label = ordered.map(({ score }) => score >= threshold);
+  const higher = label.filter(Boolean).length;
+  const lower = ordered.length - higher;
+  if (higher < 5 || lower < 5 || !contiguous) return { threshold, result: null };
+
+  const ratings = ordered.map(({ rating }) => rating);
+  const total = ratings.reduce((sum, rating) => sum + rating, 0);
+  // This integer is the difference of means multiplied by higher * lower.
+  const contrast = (shift: number) => {
+   let sumHigher = 0;
+   for (const [index, qualifies] of label.entries()) {
+    if (qualifies) sumHigher += ratings[(index + shift) % ratings.length]!;
+   }
+   return sumHigher * ordered.length - total * higher;
+  };
+  const observed = Math.abs(contrast(0));
+  let asExtreme = 0;
+  for (let shift = 0; shift < ordered.length; shift++) {
+   if (Math.abs(contrast(shift)) >= observed) asExtreme++;
+  }
+  return { threshold, result: { asExtreme, alignments: ordered.length, fraction: asExtreme / ordered.length } };
+ });
+ return { method: "fortuna-cyclic-alignment-1", contiguous, observations: ordered.length, comparisons };
+}
+
 /** Keep the frozen four-match comparison and correct the fixed sensitivity family. */
 export function analyzeFortunaStudy(rows: readonly StudyRow[]) {
  const comparisons = FORTUNA_THRESHOLDS.map((threshold) => {
