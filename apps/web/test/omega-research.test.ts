@@ -1,5 +1,5 @@
 import {describe,it,expect} from "vitest";
-import {analyzeFortunaStudy,analyzeFortunaTiming,convertRadix,gregorianToJdn,jdnToGregorian,permutationTest,holmAdjust,julianToJdn,jdnToJulian,gregorianToOrdinal,ordinalToGregorian} from "../src/omega-research";
+import {analyzeFortunaStudy,analyzeFortunaTiming,RADIX_MAX,convertRadix,gregorianToJdn,jdnToGregorian,permutationTest,holmAdjust,julianToJdn,jdnToJulian,gregorianToOrdinal,ordinalToGregorian} from "../src/omega-research";
 import {RESEARCH_NODES,RESEARCH_EDGES} from "../src/omega-research-graph";
 describe("Research extension",()=>{
  it("converts exact integers both ways",()=>{expect(convertRadix("28",10,12)).toBe("24");expect(convertRadix("24",12,10)).toBe("28");expect(convertRadix("Z",36,10)).toBe("35");expect(()=>convertRadix("2",2,10)).toThrow();});
@@ -35,3 +35,5 @@ describe("Civil and ordinal calendar boundaries",()=>{
  it("round trips ordinal leap boundaries",()=>{expect(gregorianToOrdinal("2024-12-31")).toEqual({year:2024,day:366});expect(ordinalToGregorian(2024,60)).toBe("2024-02-29");expect(()=>ordinalToGregorian(1900,366)).toThrow();});
  it("round trips every date in a Gregorian 400-year cycle through Julian civil dates",()=>{const start=gregorianToJdn("1600-01-01");for(let n=start;n<start+146097;n++){if(julianToJdn(jdnToJulian(n))!==n||gregorianToJdn(jdnToGregorian(n))!==n)throw new Error("Calendar roundtrip failed at "+n);}},20000);
 });
+
+describe("Radix domain closure",()=>{it("round-trips the maximum integer through all 35 bases",()=>{const canonical="Z".repeat(100);for(let b=2;b<=36;b++){const output=convertRadix(canonical,36,b);expect(convertRadix(output,b,36)).toBe(canonical);}expect(convertRadix(canonical,36,2)).toHaveLength(517);});it("rejects overflow uniformly and normalizes leading zeros",()=>{for(let b=2;b<=36;b++)expect(()=>convertRadix((RADIX_MAX+1n).toString(b),b,10)).toThrow();expect(convertRadix("0000",2,36)).toBe("0");expect(convertRadix("000Z",36,36)).toBe("Z");});});

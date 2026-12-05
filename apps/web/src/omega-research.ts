@@ -1,8 +1,12 @@
 import { dateParts } from "./omega-engine";
+// A base-independent 36^100 exclusive bound ensures every valid output can be converted back.
+export const RADIX_MAX=36n**100n-1n;
+export const RADIX_INPUT_LIMIT=517;
 export function convertRadix(raw:string,from:number,to:number){
- if(![from,to].every(x=>Number.isInteger(x)&&x>=2&&x<=36)||! /^[0-9A-Z]{1,100}$/i.test(raw))throw new RangeError("Use 1–100 digits and bases 2–36.");
+ if(![from,to].every(x=>Number.isInteger(x)&&x>=2&&x<=36)||! /^[0-9A-Z]{1,517}$/i.test(raw))throw new RangeError("Use 1–517 digits and bases 2–36.");
  let n=0n;
  for(const c of raw.toUpperCase()){const d=parseInt(c,36);if(d>=from)throw new RangeError("Digit outside source base.");n=n*BigInt(from)+BigInt(d);}
+ if(n>RADIX_MAX)throw new RangeError("Value exceeds 100 base-36 digits.");
  return n.toString(to).toUpperCase();
 }
 export function gregorianToJdn(date:string){

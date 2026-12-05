@@ -57,3 +57,6 @@ Baseline a54039c CI 47509851365 passed 202 unit tests and five browser journeys,
 
 ## DRAGON deeper relationships
 Baseline 47522088212 verified 205 unit tests, five browser journeys and zero npm audit findings. Added 100 Day Master/target stem combinations, traditional unweighted 28 hidden stems across twelve branches, Ten Gods labels and explicit-direction ten-year Da Yun, computed from adjacent month-start Jie and elapsed days divided by three. Sources: https://knowyourbazi.com/en/shishen/ ; https://wiki.openfate.ai/en/bazi/hidden-stems-roots/twelve-branch-hidden-stems-table ; https://bazimethod.com/learn/luck-pillars/ . Direction is user-selected, not inferred from gender. Relative ages only, not predictive outcomes. Added tests; new CI pending.
+
+## Exact radix closure
+Replaced input-only 100-character cutoff with a common numeric domain 0 through 36^100-1 (up to 517 binary digits), maintaining reversibility in all 35 bases and explicitly normalizing leading zeros. Added reverse UI action, strict decimal JDN input and maximum-value all-base round-trip tests. CI pending.
