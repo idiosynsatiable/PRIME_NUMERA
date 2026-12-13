@@ -1,3 +1,4 @@
+import {houseFor} from "./omega-transits";
 import {resolveBirthTime,validateCoordinates} from "./omega-birth";
 import {calculateSky,calculateAngles,houseCusps,type HouseSystem} from "./omega-astra";
 import {calculateGenesis} from "./omega-genesis";
@@ -19,7 +20,7 @@ export function resolveSharedBirth(date:string,birth:BirthContext){
 function attempt<T>(fn:()=>T){try{return {value:fn(),error:""};}catch(e){return {value:null,error:e instanceof Error?e.message:"Calculation failed"};}}
 export function buildPersonalAtlas(date:string,birth:BirthContext){
  const r=resolveSharedBirth(date,birth);
- const astra=r.utc?attempt(()=>{const chart=calculateSky(r.utc),angles=r.coordinates?calculateAngles(r.utc,r.coordinates):null;return {...chart,angles,houses:angles?houseCusps(angles.ascendant.longitude,birth.houseSystem):[],houseSystem:angles?birth.houseSystem:null};}):null;
+ const astra=r.utc?attempt(()=>{const chart=calculateSky(r.utc),angles=r.coordinates?calculateAngles(r.utc,r.coordinates):null;const houses=angles?houseCusps(angles.ascendant.longitude,birth.houseSystem):[];return {...chart,angles,houses,placements:chart.positions.map(p=>({body:p.body,house:houseFor(p.longitude,houses[0]?.longitude)})),houseSystem:angles?birth.houseSystem:null};}):null;
  const genesis=r.utc?attempt(()=>calculateGenesis(r.utc)):null;
  const dragon=r.utc?attempt(()=>calculateBazi(date,birth.time,birth.zone,r.utc,birth.dayBoundary)):null;
  const vedic=r.utc&&birth.ayanamsha.trim()&&/^\d+(?:\.\d+)?$/.test(birth.ayanamsha)?attempt(()=>calculateVedic(r.utc,Number(birth.ayanamsha),r.coordinates)):null;

@@ -37,10 +37,20 @@ export function vimshottari(siderealMoon:number){
  const m=siderealPosition(siderealMoon,0),width=360/27,remaining=1-(m.longitude-m.nakshatraIndex*width)/width,first=m.nakshatraIndex%9;
  let age=0;return Array.from({length:9},(_,i)=>{const [lord,years]=DASHA[(first+i)%9]!;const duration=i===0?years*remaining:years;const startAge=age;age+=duration;return {lord,durationYears:duration,startAge,endAge:age};});
 }
+/** Display convention only. Map each relative age from the same epoch so rounding never accumulates. */
+export function projectAges<T extends {startAge:number;endAge:number}>(utc:string, periods:readonly T[]) {
+ const origin=Date.parse(utc);
+ if(!Number.isFinite(origin)||new Date(origin).toISOString()!==utc) throw new RangeError("Use a resolved UTC instant.");
+ const at=(age:number)=>new Date(origin+Math.round(age*365.2425*86400000)).toISOString();
+ return periods.map(p=>{
+  if(!Number.isFinite(p.startAge)||!Number.isFinite(p.endAge)||p.startAge<0||p.endAge<p.startAge||p.endAge>200)throw new RangeError("Invalid relative age.");
+  return {...p,startUtc:at(p.startAge),endUtc:at(p.endAge)};
+ });
+}
 export function calculateVedic(utc:string,offset:number,coordinates:ObserverCoordinates|null=null){
  const chart=calculateSky(utc),node=trueNode(utc),angles=coordinates?calculateAngles(utc,coordinates):null;
  const points=[...chart.positions.filter(p=>!["Uranus","Neptune","Pluto"].includes(p.body)).map(p=>({body:p.body,longitude:p.longitude})),{body:"Rahu",longitude:node},{body:"Ketu",longitude:node+180},...(angles?[{body:"Lagna",longitude:angles.ascendant.longitude}]:[])].map(p=>({body:p.body,...siderealPosition(p.longitude,offset)}));
- return {version:"astra-vedic-offset-v1",utc,offset,offsetConvention:"User-supplied offset at the birth instant; not an automatically calculated Lahiri ayanamsha.",points,dasha:vimshottari(points.find(p=>p.body==="Moon")!.longitude),dashaConvention:"Symbolic year lengths, relative ages, no calendar-date conversion."};
+ return {version:"astra-vedic-offset-v1",utc,offset,offsetConvention:"User-supplied offset at the birth instant; not an automatically calculated Lahiri ayanamsha.",points,dasha:projectAges(utc,vimshottari(points.find(p=>p.body==="Moon")!.longitude)),dashaConvention:"Display projection from birth UTC at 365.2425 days per symbolic year. Intervals exclude the ending instant."};
 }
 
 export const HIDDEN_STEMS=[[9],[5,9,7],[0,2,4],[1],[4,1,9],[2,4,6],[3,5],[5,3,1],[6,8,4],[7],[4,7,3],[8,0]] as const;

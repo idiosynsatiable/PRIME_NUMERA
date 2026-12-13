@@ -14,6 +14,17 @@ test("Omega Studio reveals and switches symbolic modules",async({page})=>{
  await studio.getByLabel("IANA timezone",{exact:true}).fill("America/Denver");
  await expect(studio.getByRole("heading",{name:"ASTRA Ω · calculated celestial positions"})).toBeVisible();
  await expect(studio.getByRole("button",{name:"Export private ASTRA chart"})).toBeVisible();
+ const transit=studio.getByRole("region",{name:"Transit comparison"});
+ await transit.getByLabel("Transit date and time (UTC)").fill("2024-04-08T18:21");
+ await transit.getByLabel("Transiting body").selectOption("Mercury");
+ await transit.getByText("Positions and apparent motion").click();
+ await expect(transit).toContainText("Retrograde");
+ const pending=page.waitForEvent("download");
+ await transit.getByRole("button",{name:"Export all transits privately"}).click();
+ const transitFile=await (await pending).path();
+ const comparison=JSON.parse(await readFile(transitFile!,"utf8"));
+ expect(comparison.positions).toHaveLength(10);
+ expect(comparison.firstCusp).toBeNull();
  await studio.getByRole("button",{name:"Number laboratory"}).click();
  await expect(studio).toContainText("Personal year");
  await studio.getByText("Complete advanced numerology breakdown").click();
