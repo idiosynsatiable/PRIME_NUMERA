@@ -60,3 +60,16 @@ Baseline 47522088212 verified 205 unit tests, five browser journeys and zero npm
 
 ## Exact radix closure
 Replaced input-only 100-character cutoff with a common numeric domain 0 through 36^100-1 (up to 517 binary digits), maintaining reversibility in all 35 bases and explicitly normalizing leading zeros. Added reverse UI action, strict decimal JDN input and maximum-value all-base round-trip tests. CI pending.
+
+## Private cards, saved collections and birth-time checks
+
+This candidate builds on `81241c5`. The interface remains subject to the design and commercial release gates.
+
+- In a Pythagorean result, open **Cards**, select one or more of the five supported results and choose a format. The preview and both PNG and SVG downloads run locally. They omit names, dates and intermediate sums. A new selection starts with no fields, and changing a selection resets the audience to the current browser. Only an explicit link request sends the selected results to the server. Existing links remain revocable. Prior links keep their existing payloads, which may include sums. Revoke those links separately if needed.
+- The private client build uses `VITE_NUMERA_PRIVATE=true` at build time. It omits link management, shared pages and service worker registration, retaining local downloads and private report printing. Serve static assets alone for that edition. This option changes the browser bundle and does not disable an independently deployed API.
+- Local saves re-read the collection before writing, serialize edits using Web Locks when supported, and refresh on storage events. Exact matching profiles are deduplicated. Corrupt collections are left untouched. Browsers without Web Locks cannot guarantee atomic edits across tabs. Local saves and private profile JSON remain plaintext.
+- Timezone search uses the device's timezone list, when available. Each UTC candidate shows the offset for the original wall clock reading. Unresolved folds and gaps still block time-dependent charts. A partial or nondecimal coordinate pair now produces a correction message.
+- The reference data in `apps/web/test/fixtures/timezones.json` comes from Python zoneinfo with system tzdata 2026c. Compare a regenerated fixture with `python3 apps/web/test/fixtures/timezones.py | diff -u apps/web/test/fixtures/timezones.json -`. The twenty cases exercise half-hour folds, skipped days, a quarter-hour shift, pre-standard-time seconds, DST policy changes and both date bounds. They compare two implementations of IANA rules and cannot certify every location, historical record or browser.
+- Verify with the repository checks in the README. The card tests inspect the outgoing request, offline images, profile changes, cross-tab collection behavior and malformed data protection. The existing browser journey retains public access and revocation checks. No new database schema, analytics, entitlement, billing or external data provider was introduced.
+
+**Rollback.** Restore the last tested application bundle if necessary. Keep all databases and the revocation journal intact. If an older build would resume sending all results by default, keep link creation unavailable until a verified fix is ready. Validate the private edition separately. Do not treat local checks as evidence of deployment, device approval, commercial naming clearance or production acceptance.

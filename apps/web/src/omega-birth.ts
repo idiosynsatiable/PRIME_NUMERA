@@ -26,8 +26,22 @@ export function resolveBirthTime(date:string,time:string,zone:string):BirthTimeR
   return {status:candidates.length===0?"nonexistent":candidates.length===1?"unique":"ambiguous",candidates};
 }
 export function validateCoordinates(lat:string,lon:string) {
-  if(!lat.trim()||!lon.trim()) return null;
+  if(!lat.trim() && !lon.trim()) return null;
+  const decimal = /^[+-]?(?:\d+(?:\.\d*)?|\.\d+)$/;
+  if(!decimal.test(lat.trim()) || !decimal.test(lon.trim()))
+    throw new RangeError("Enter both coordinates in decimal degrees, or leave both empty.");
   const latitude=Number(lat),longitude=Number(lon);
   if(!Number.isFinite(latitude)||!Number.isFinite(longitude)||Math.abs(latitude)>90||Math.abs(longitude)>180) throw new RangeError("Latitude must be between −90 and 90; longitude between −180 and 180.");
   return {latitude,longitude};
+}
+
+// Format the actual offset for each round-tripped instant, including historical
+// second-level offsets. A clock fold need not be one hour.
+export function describeCandidate(date: string, time: string, utc: string) {
+  const seconds = (Date.parse(date + "T" + time + ":00Z") - Date.parse(utc)) / 1000;
+  const total = Math.abs(seconds);
+  const pad = (n: number) => String(Math.floor(n)).padStart(2, "0");
+  const offset = pad(total / 3600) + ":" + pad((total / 60) % 60) +
+    (total % 60 ? ":" + pad(total % 60) : "");
+  return "UTC" + (seconds < 0 ? "−" : "+") + offset;
 }

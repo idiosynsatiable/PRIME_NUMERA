@@ -1,6 +1,6 @@
 import { defineConfig } from "vitest/config";
 import react from "@vitejs/plugin-react";
-import { offlineShell } from "./src/offline-build";
+import { offlineShell } from "./src/offline-build.ts";
 
 export default defineConfig({
   test: { include: ["test/**/*.test.ts"] },

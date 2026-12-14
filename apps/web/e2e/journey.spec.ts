@@ -66,9 +66,25 @@ test("complete local profile, exploration, compatibility and revocable cross-dev
     .locator(".comparison")
     .getByRole("button", { name: "All patterns", exact: true })
     .click();
+  const editor = page.locator("#share");
+  await expect(
+    editor.getByRole("button", { name: "Create safe share" }),
+  ).toBeDisabled();
+  await editor.getByRole("checkbox", { name: /Life Path/ }).check();
+  await expect(editor.getByLabel("Visibility")).toHaveValue("private");
+  await editor.getByLabel("Visibility").selectOption("public");
+  const outbound = page.waitForRequest(
+    (r) => r.url().endsWith("/api/shares") && r.method() === "POST",
+  );
   await page
     .getByRole("button", { name: "Create safe share", exact: true })
     .click();
+  const sent = (await outbound).postDataJSON();
+  expect(sent.visibility).toBe("public");
+  expect(sent.payload.values).toEqual([
+    { calculation: "life-path", label: "Life Path", value: expect.any(Number) },
+  ]);
+  expect(JSON.stringify(sent)).not.toMatch(/Ada|1815-12-10|compoundValue/);
   const link = page.getByRole("link", { name: "Open new share" });
   await expect(link).toBeVisible();
   const url = await link.getAttribute("href");

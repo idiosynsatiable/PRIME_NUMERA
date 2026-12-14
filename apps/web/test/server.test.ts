@@ -199,6 +199,15 @@ describe("HTTP privacy and ownership", () => {
   it("rejects PII injection, labels, query strings, oversized and malformed payloads", async () => {
     const { request } = await start();
     const headers = await owner(request);
+    expect(
+      (
+        await request("/api/shares", {
+          method: "POST",
+          headers,
+          body: JSON.stringify({ payload, visibility: ["public"] }),
+        })
+      ).status,
+    ).toBe(400);
     for (const unsafe of [
       { ...payload, birthDate: "1815-12-10" },
       { ...payload, name: "Ada" },

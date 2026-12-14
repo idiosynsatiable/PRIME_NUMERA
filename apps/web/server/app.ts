@@ -234,7 +234,7 @@ export function createApplication(options: ServerOptions) {
         const input = await body(req);
         if (
           !exact(input, ["payload", "visibility"]) ||
-          !["public", "private"].includes(String(input.visibility))
+          (input.visibility !== "public" && input.visibility !== "private")
         )
           throw new HttpError(400, "Invalid share request.");
         assertPublicSharePayloadSafe(input.payload);
@@ -262,7 +262,7 @@ export function createApplication(options: ServerOptions) {
           createdAt: clock.now(),
           expiresAt: new Date(expires).toISOString(),
           ownerId: user!.owner,
-          visibility: input.visibility as "public" | "private",
+          visibility: input.visibility,
         });
         await shares.put(record);
         try {

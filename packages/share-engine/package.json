@@ -6,6 +6,7 @@
   "exports": {
     ".": "./src/index.ts",
     "./sqlite": "./src/sqlite.ts",
+    "./card": "./src/card.ts",
     "./render": "./src/render.ts"
   },
   "scripts": {
