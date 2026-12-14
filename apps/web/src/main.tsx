@@ -11,10 +11,8 @@ import { createRoot } from "react-dom/client";
 import {
   buildNumberDnaFromProfile,
   comparePythagoreanProfiles,
-  createPublicSharePayload,
   SYSTEMS,
   type PublicSharePayload,
-  type ShareAspectRatio,
   type PythagoreanProfile,
 } from "@prime-numera/numerology-core";
 import { FOUNDATION_CULTURAL_ATLAS as ATLAS } from "@prime-numera/cultural-engines";
@@ -23,6 +21,8 @@ import {
   buildChaldean,
   parseProfile,
   readSaved,
+  updateCollection,
+  PROFILE_KEY,
   type ProfileInput,
   type SavedProfile,
 } from "./profile-storage";
@@ -36,10 +36,11 @@ import {
 } from "./experience";
 import { reflection } from "./reflections";
 import { NumberExplorer, Timeline, NameLab } from "./exploration";
+import { OmegaStudio } from "./omega-studio";
+import { CardStudio } from "./card-studio";
 import "./style.css";
 
-const STORAGE = "numera.profiles.v1",
-  EXPERIENCE = "numera.experience.v1";
+const EXPERIENCE = "numera.experience.v1";
 const empty: ProfileInput = { name: "", date: "", system: "pythagorean" };
 function download(content: BlobPart, type: string, filename: string) {
   const url = URL.createObjectURL(new Blob([content], { type }));
@@ -53,9 +54,8 @@ let sessionPromise: Promise<{ csrf: string }> | null = null;
 function startSession() {
   return (sessionPromise ??= jsonRequest("/api/session", {
     method: "POST",
-  }).catch((error) => {
+  }).finally(() => {
     sessionPromise = null;
-    throw error;
   }));
 }
 async function jsonRequest(path: string, init?: RequestInit) {
@@ -506,64 +506,88 @@ function Atlas() {
     </section>
   );
 }
-function ShareTools({ profile }: { profile: PythagoreanProfile | null }) {
-  const [ratio, setRatio] = useState<ShareAspectRatio>("1:1"),
-    [visibility, setVisibility] = useState("public"),
+function LinkManager({
+  payload,
+  offline,
+  setLocked,
+}: {
+  payload: PublicSharePayload | null;
+  offline: boolean;
+  setLocked: (busy: boolean) => void;
+}) {
+  const [visibility, setVisibility] = useState("private"),
     [shares, setShares] = useState<{ id: string; expires: number }[]>([]),
-    [csrf, setCsrf] = useState(""),
     [message, setMessage] = useState(""),
     [busy, setBusy] = useState(false),
     [created, setCreated] = useState("");
-  async function load() {
-    const s = await startSession();
-    setCsrf(s.csrf);
-    const list = await jsonRequest("/api/shares");
-    setShares(list.shares);
-    return s.csrf as string;
-  }
+  const [refresh, setRefresh] = useState(0);
   useEffect(() => {
-    void load().catch((e) => setMessage(e.message));
-  }, []);
+    if (offline) return;
+    let active = true;
+    void startSession()
+      .then(() => jsonRequest("/api/shares"))
+      .then((list) => {
+        if (active) setShares(list.shares);
+      })
+      .catch(() => {
+        if (active)
+          setMessage(
+            "Could not load your links. Refresh the list to try again.",
+          );
+      });
+    return () => {
+      active = false;
+    };
+  }, [offline, refresh]);
+  useEffect(() => {
+    setCreated("");
+    setMessage("");
+    setVisibility("private");
+  }, [payload]);
   async function create() {
-    if (!profile) return;
+    if (!payload || offline || busy) return;
+    setLocked(true);
     setBusy(true);
     setMessage("");
+    setCreated("");
     try {
-      const key = csrf || (await load());
-      const payload = createPublicSharePayload(profile, {
-        calculations: [
-          "life-path",
-          "expression",
-          "soul-urge",
-          "personality",
-          "maturity",
-        ],
-        aspectRatio: ratio,
-      });
+      const { csrf } = await startSession();
       const result = await jsonRequest("/api/shares", {
         method: "POST",
-        headers: { "Content-Type": "application/json", "X-CSRF-Token": key },
+        headers: { "Content-Type": "application/json", "X-CSRF-Token": csrf },
         body: JSON.stringify({ payload, visibility }),
       });
       setCreated(result.url);
-      await load();
-      setMessage("Share created. It expires in 30 days.");
+      setMessage(
+        visibility === "private"
+          ? "Private link created for this browser only. It expires in 30 days."
+          : "Anyone with this link can view the card for 30 days unless you revoke it.",
+      );
+      setRefresh((n) => n + 1);
     } catch (e) {
-      setMessage(e instanceof Error ? e.message : "Sharing failed.");
+      setMessage(
+        e instanceof Error
+          ? e.message
+          : "Sharing failed. Refresh your links before retrying.",
+      );
     } finally {
+      setLocked(false);
       setBusy(false);
     }
   }
   async function revoke(id: string) {
+    if (offline || busy) return;
     setBusy(true);
     try {
+      const { csrf } = await startSession();
       await jsonRequest(`/api/shares/${id}`, {
         method: "DELETE",
         headers: { "X-CSRF-Token": csrf },
       });
-      setShares(shares.filter((s) => s.id !== id));
+      setShares((current) => current.filter((s) => s.id !== id));
       setCreated("");
       setMessage("Share revoked. Its URL no longer opens.");
+      setRefresh((n) => n + 1);
     } catch (e) {
       setMessage(e instanceof Error ? e.message : "Could not revoke.");
     } finally {
@@ -571,51 +595,50 @@ function ShareTools({ profile }: { profile: PythagoreanProfile | null }) {
     }
   }
   return (
-    <section id="share" className="panel">
-      <p className="eyebrow">Keep the meaning. Leave the details.</p>
-      <h2>Share selected numbers</h2>
+    <>
+      <h3>Create a link</h3>
       <p>
-        Only five derived values leave your device. Your name, birth date and
-        private inputs are excluded. Links expire after 30 days. Revocation is
-        controlled by this browser’s secure session; clearing cookies loses that
-        control.
+        Creating a link sends only the numbers shown on the card and the card
+        settings. Links expire after 30 days. Clearing cookies removes your
+        ability to revoke them.
       </p>
-      <div className="form-row">
-        <label>
-          Card format
-          <select
-            value={ratio}
-            onChange={(e) => setRatio(e.target.value as ShareAspectRatio)}
-          >
-            {["1:1", "4:5", "9:16", "16:9"].map((r) => (
-              <option key={r}>{r}</option>
-            ))}
-          </select>
-        </label>
+      {offline && (
+        <p role="status">Reconnect to create, review or revoke links.</p>
+      )}
+      <div className="actions">
         <label>
           Visibility
           <select
             value={visibility}
-            onChange={(e) => setVisibility(e.target.value)}
+            disabled={!payload || offline || busy}
+            onChange={(e) => {
+              setVisibility(e.target.value);
+              setCreated("");
+              setMessage("");
+            }}
           >
-            <option value="public">Anyone with the link</option>
             <option value="private">Only this browser session</option>
+            <option value="public">Anyone with the link</option>
           </select>
         </label>
+        <button
+          className="primary"
+          disabled={busy || !payload || offline}
+          onClick={() => void create()}
+        >
+          {busy ? "Working…" : "Create safe share"}
+        </button>
+        <button
+          type="button"
+          disabled={busy || offline}
+          onClick={() => {
+            setMessage("");
+            setRefresh((n) => n + 1);
+          }}
+        >
+          Refresh links
+        </button>
       </div>
-      {!profile && (
-        <p>
-          Reveal a Pythagorean profile to create a new share. Existing shares
-          can still be revoked below.
-        </p>
-      )}
-      <button
-        className="primary"
-        disabled={busy || !profile}
-        onClick={() => void create()}
-      >
-        {busy ? "Working…" : "Create safe share"}
-      </button>
       <p role="status">{message}</p>
       {created && (
         <p>
@@ -632,14 +655,17 @@ function ShareTools({ profile }: { profile: PythagoreanProfile | null }) {
                 Share {i + 1}
               </a>
               <span>Expires {new Date(s.expires).toLocaleDateString()}</span>
-              <button disabled={busy} onClick={() => void revoke(s.id)}>
+              <button
+                disabled={busy || offline}
+                onClick={() => void revoke(s.id)}
+              >
                 Revoke share {i + 1}
               </button>
             </li>
           ))}
         </ul>
       )}
-    </section>
+    </>
   );
 }
 function SharedPage({ id }: { id: string }) {
@@ -740,7 +766,7 @@ function App() {
     [offline, setOffline] = useState(!navigator.onLine);
   useEffect(() => {
     try {
-      setSaved(readSaved(localStorage.getItem(STORAGE)));
+      setSaved(readSaved(localStorage.getItem(PROFILE_KEY)));
       const raw = localStorage.getItem(EXPERIENCE);
       const parsed = raw ? parseExperience(JSON.parse(raw)) : null;
       setExperience(
@@ -754,21 +780,36 @@ function App() {
     }
     const on = () => setOffline(false),
       off = () => setOffline(true);
+    const reloadCollection = (event: StorageEvent) => {
+      if (event.key !== PROFILE_KEY && event.key !== null) return;
+      try {
+        setSaved(readSaved(localStorage.getItem(PROFILE_KEY)));
+      } catch {
+        setNotice(
+          "The profile collection could not be read. Existing data has been left untouched.",
+        );
+      }
+    };
+    addEventListener("storage", reloadCollection);
     addEventListener("online", on);
     addEventListener("offline", off);
     return () => {
+      removeEventListener("storage", reloadCollection);
       removeEventListener("online", on);
       removeEventListener("offline", off);
     };
   }, []);
-  function persist(next: SavedProfile[]) {
+  async function persist(change: Parameters<typeof updateCollection>[1]) {
     try {
-      localStorage.setItem(STORAGE, JSON.stringify(next));
-      setSaved(next);
-      setNotice("Saved profiles updated on this device.");
+      const write = () => updateCollection(localStorage, change);
+      const result = navigator.locks
+        ? await navigator.locks.request(PROFILE_KEY, write)
+        : write();
+      setSaved(result.saved);
+      setNotice(result.notice);
     } catch {
       setNotice(
-        "Storage is unavailable or full. Export your profile before leaving.",
+        "Could not update this collection. Check storage access and free space. Export your profile before leaving.",
       );
     }
   }
@@ -810,7 +851,11 @@ function App() {
       <header>
         <a className="wordmark" href="/">
           PRIME <span>NUMERA</span>
-          <small>THE ART OF YOUR NUMBERS</small>
+          <small>
+            {import.meta.env.VITE_NUMERA_PRIVATE === "true"
+              ? "RETURN TO E11EVEN PRIME"
+              : "THE ART OF YOUR NUMBERS"}
+          </small>
         </a>
         <nav aria-label="Main navigation">
           <a href="#begin">Discover</a>
@@ -822,7 +867,7 @@ function App() {
         {offline && (
           <p role="status" className="note">
             You are offline. Calculations and local saves work in this open
-            page. Share creation and shared links need a connection.
+            page. Card previews and downloads work offline.
           </p>
         )}
         <section className="hero">
@@ -899,6 +944,7 @@ function App() {
             <p className="micro">Private result for {input.name}</p>
             <nav className="explore-nav" aria-label="Explore this profile">
               <a href="#arcana">Archetypes</a>
+              <a href="#omega">Omega studio</a>
               {profile && (
                 <>
                   <a href="#dna">Number DNA</a>
@@ -908,7 +954,7 @@ function App() {
               )}
               <a href="#name-lab">Name lab</a>
               <a href="#atlas">Atlas</a>
-              <a href="#share">Share</a>
+              <a href="#share">Cards</a>
             </nav>
             <div className={profile ? "portrait" : "values"}>
               {profile ? (
@@ -949,17 +995,7 @@ function App() {
               </details>
             )}
             <div className="actions">
-              <button
-                onClick={() => {
-                  if (saved.length >= 20) {
-                    setNotice(
-                      "You can keep 20 profiles on this device. Delete one to make room.",
-                    );
-                    return;
-                  }
-                  persist([...saved, { id: crypto.randomUUID(), input }]);
-                }}
-              >
+              <button onClick={() => void persist({ add: input })}>
                 Save on this device
               </button>
               <button
@@ -974,12 +1010,17 @@ function App() {
                 Export private profile
               </button>
               <a href="#methodology">Understand the method</a>
-              {profile && <a href="#share">Share selected numbers</a>}
+              {profile && <a href="#share">Create a number card</a>}
             </div>
             <p className="micro">
-              Private exports contain your name and birth date. Keep them
-              somewhere you trust.
+              Local saves and private exports contain your name and birth date
+              in plain text. Use a trusted device.
             </p>
+            <OmegaStudio
+              key={input.name + ":" + input.date + ":" + input.system}
+              input={input}
+              profile={profile}
+            />
             <section id="arcana" className="encounter panel">
               <div className="encounter-art">
                 {encounter.card.id === "wayfinder" ? (
@@ -1355,9 +1396,7 @@ function App() {
                     <small>{SYSTEMS[s.input.system].name}</small>
                   </div>
                   <button onClick={() => reveal(s.input)}>Open profile</button>
-                  <button
-                    onClick={() => persist(saved.filter((p) => p.id !== s.id))}
-                  >
+                  <button onClick={() => void persist({ remove: s.id })}>
                     Delete profile
                   </button>
                 </li>
@@ -1389,11 +1428,9 @@ function App() {
                   setNotice(
                     "Profile restored for this visit. Choose Save to keep it on this device.",
                   );
-                } catch (error) {
+                } catch {
                   setNotice(
-                    error instanceof Error
-                      ? error.message
-                      : "Could not import that file.",
+                    "Could not read this file. Choose a valid private profile export up to 8 KB.",
                   );
                 }
                 e.target.value = "";
@@ -1424,7 +1461,23 @@ function App() {
             </div>
           </section>
         )}
-        <ShareTools profile={profile} />
+        <CardStudio
+          key={
+            input ? [input.name, input.date, input.system].join(":") : "empty"
+          }
+          profile={profile}
+          links={
+            import.meta.env.VITE_NUMERA_PRIVATE === "true"
+              ? undefined
+              : (payload, setLocked) => (
+                  <LinkManager
+                    payload={payload}
+                    offline={offline}
+                    setLocked={setLocked}
+                  />
+                )
+          }
+        />
         <Methodology input={input} />
         <Atlas />
         <section id="privacy" className="panel">
@@ -1435,22 +1488,31 @@ function App() {
             This release sends no analytics events and loads no third-party
             fonts or trackers.
           </p>
-          <p>
-            The share service stores anonymous derived numbers, an opaque owner
-            identifier and an expiration date. A strictly necessary HttpOnly
-            cookie enables revocation for 90 days. Shares expire after 30 days;
-            expired records are purged every minute while the service runs.
-            Revocation removes the active record immediately. Hosting providers
-            may retain transport logs under their own policy; production
-            operators must disable URL/body logging for private and share
-            endpoints.
-          </p>
-          <p>
-            Deleting a local profile does not revoke its existing anonymous
-            shares. Use each share’s Revoke button. Downloaded cards and other
-            recipients’ copies cannot be recalled. Backups require the
-            documented deletion replay procedure.
-          </p>
+          {import.meta.env.VITE_NUMERA_PRIVATE === "true" ? (
+            <p>
+              Personal inputs stay on this device. Deleting a local profile
+              leaves downloaded copies and separately saved journals intact.
+            </p>
+          ) : (
+            <>
+              <p>
+                The share service stores anonymous derived numbers, an opaque
+                owner identifier and an expiration date. A strictly necessary
+                HttpOnly cookie enables revocation for 90 days. Shares expire
+                after 30 days; expired records are purged every minute while the
+                service runs. Revocation removes the active record immediately.
+                Hosting providers may retain transport logs under their own
+                policy; production operators must disable URL/body logging for
+                private and share endpoints.
+              </p>
+              <p>
+                Deleting a local profile does not revoke its existing anonymous
+                shares. Use each share’s Revoke button. Downloaded cards and
+                other recipients’ copies cannot be recalled. Backups require the
+                documented deletion replay procedure.
+              </p>
+            </>
+          )}
         </section>
       </main>
       <footer>
@@ -1468,6 +1530,29 @@ function App() {
 const shared = /^\/s\/(sh_[a-f0-9]{48})$/.exec(location.pathname);
 createRoot(document.getElementById("root")!).render(
   <React.StrictMode>
-    <Boundary>{shared ? <SharedPage id={shared[1]!} /> : <App />}</Boundary>
+    <Boundary>
+      {import.meta.env.VITE_NUMERA_PRIVATE !== "true" && shared ? (
+        <SharedPage id={shared[1]!} />
+      ) : (
+        <App />
+      )}
+    </Boundary>
   </React.StrictMode>,
 );
+
+// Only the public application shell is eligible for offline installation.
+if (
+  import.meta.env.VITE_NUMERA_PRIVATE !== "true" &&
+  import.meta.env.PROD &&
+  location.pathname === "/" &&
+  "serviceWorker" in navigator &&
+  window.isSecureContext
+) {
+  window.addEventListener("load", () => {
+    void navigator.serviceWorker
+      .register("/sw.js", { updateViaCache: "none" })
+      .catch(() => {
+        /* online app remains usable */
+      });
+  });
+}

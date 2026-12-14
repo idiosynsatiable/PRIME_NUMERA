@@ -1,0 +1,43 @@
+name: Dependency repair candidate
+on:
+  pull_request:
+    paths:
+      - '.github/workflows/dependency-candidate.yml'
+      - 'package-lock.json'
+      - '**/package.json'
+permissions:
+  contents: read
+jobs:
+  candidate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7.0.0
+        with:
+          node-version: 24
+      - name: Generate compatible candidate without lifecycle scripts
+        run: npm audit fix --package-lock-only --ignore-scripts --no-fund --audit-level=high
+      - name: Show proposed dependency changes
+        if: always()
+        run: git diff -- package.json 'apps/*/package.json' 'packages/*/package.json' package-lock.json
+      - name: Upload candidate for review
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: dependency-candidate
+          path: |
+            package-lock.json
+            package.json
+            apps/*/package.json
+            packages/*/package.json
+      - run: npm ci
+      - run: npm run lint
+      - run: npm run typecheck
+      - run: npm test
+      - run: npm run build
+      - run: npx playwright install --with-deps chromium
+      - run: npm run test:e2e
+      - run: npm audit --audit-level=high

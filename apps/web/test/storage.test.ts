@@ -1,5 +1,9 @@
 import { expect, it } from "vitest";
-import { parseProfile, readSaved } from "../src/profile-storage";
+import {
+  parseProfile,
+  readSaved,
+  updateCollection,
+} from "../src/profile-storage";
 import { reflection } from "../src/reflections";
 it("rejects malformed saves, impossible dates, unsupported characters and unknown fields", () => {
   for (const input of [
@@ -28,4 +32,33 @@ it("covers all reduced values and supported master values with structured reflec
     expect(t.challenge).toBeTruthy();
     expect(t.prompt).toBeTruthy();
   }
+});
+
+it("checks the latest collection before writing and never overwrites unreadable data", () => {
+  let raw: string | null = null;
+  const storage = {
+    getItem: () => raw,
+    setItem: (_key: string, value: string) => {
+      raw = value;
+    },
+  };
+  const example = {
+    name: "Example",
+    date: "2000-01-01",
+    system: "pythagorean",
+  } as const;
+  const first = updateCollection(storage, { add: example });
+  expect(first.saved).toHaveLength(1);
+  expect(updateCollection(storage, { add: example }).saved).toHaveLength(1);
+  const second = updateCollection(storage, {
+    add: { ...example, system: "chaldean" },
+  });
+  expect(second.saved).toHaveLength(2);
+  expect(
+    updateCollection(storage, { remove: first.saved[0]!.id }).saved,
+  ).toEqual(second.saved.slice(1));
+  raw = "{broken";
+  expect(() => updateCollection(storage, { add: example })).toThrow();
+  expect(raw).toBe("{broken");
+  expect(() => parseProfile({ ...example, system: ["pythagorean"] })).toThrow();
 });
